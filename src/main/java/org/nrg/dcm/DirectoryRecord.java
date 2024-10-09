@@ -77,7 +77,7 @@ public class DirectoryRecord implements Comparable<DirectoryRecord> {
     }
 
     @Override
-    public boolean equals(final Object o) { return o instanceof Type && type.equals(((Type)o).type); }
+    public boolean equals(final Object o) { return o instanceof Type t && type.equals(t.type); }
 
     @Override
     public int hashCode() { return type.hashCode(); }

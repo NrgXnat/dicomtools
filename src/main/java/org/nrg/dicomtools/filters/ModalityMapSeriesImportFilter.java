@@ -327,8 +327,8 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
         } catch (ScriptException e) {
             throw new RuntimeException("An error occurred trying to process the DICOM object", e);
         }
-        if (_return instanceof Boolean) {
-            return (boolean) _return;
+        if (_return instanceof Boolean boolean1) {
+            return boolean1;
         }
         throw new RuntimeException("Your script did not return a boolean value, but instead returned a " + (_return != null ? _return.getClass().getName() : "null") + ". The processed script was: " + processed);
     }

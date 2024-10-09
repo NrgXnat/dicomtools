@@ -90,7 +90,7 @@ public class AttrAdapterTest {
 
         assertNotNull(values);
         assertEquals(2, values.size());
-        final ExtAttrValue value = values.get(0);
+        final ExtAttrValue value = values.getFirst();
         assertEquals("voxelRes", value.getName());
         assertEquals("1, 1, 1", value.getText());
         assertEquals("empty", values.get(1).getName());
@@ -126,7 +126,7 @@ public class AttrAdapterTest {
 
         assertNotNull(values);
         assertEquals(2, values.size());
-        final ExtAttrValue value = values.get(0);
+        final ExtAttrValue value = values.getFirst();
         assertEquals("date-and-time", value.getName());
         assertEquals("20061214 at 091206.156000", value.getText());
         assertEquals("empty", values.get(1).getName());
