@@ -112,8 +112,8 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                     add(resource, o, addCols);
                 } catch (RuntimeException e) {
                     final Throwable cause = e.getCause();
-                    if (null != cause && cause instanceof SQLException) {
-                        throw (SQLException) cause;
+                    if (null != cause && cause instanceof SQLException exception) {
+                        throw exception;
                     } else {
                         throw e;
                     }
@@ -451,7 +451,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
             joiner.appendTo(sb, Iterables.transform(constraints.entrySet(),
                     new Function<Map.Entry<String, String>, String>() {
                         public String apply(final Map.Entry<String, String> me) {
-                            return String.format("%s='%s'", me.getKey(), me.getValue());
+                            return "%s='%s'".formatted(me.getKey(), me.getValue());
                         }
                     }));
         }
@@ -519,7 +519,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 new Function<DicomAttributeIndex, String>() {
                     public String apply(final DicomAttributeIndex i) {
                         try {
-                            return String.format("%s='%s'", i.getColumnName(), dsa.get(i));
+                            return "%s='%s'".formatted(i.getColumnName(), dsa.get(i));
                         } catch (ConversionFailureException e) {
                             throw new RuntimeException(e);
                         }
@@ -1140,10 +1140,9 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         final Map<String, String> translated = Maps.newLinkedHashMap();
         for (final Map.Entry<?, ? extends String> me : constraints.entrySet()) {
             final Object key = me.getKey();
-            if (key instanceof String) {
-                translated.put((String) key, me.getValue());
-            } else if (key instanceof DicomAttributeIndex) {
-                final DicomAttributeIndex i = (DicomAttributeIndex) key;
+            if (key instanceof String string) {
+                translated.put(string, me.getValue());
+            } else if (key instanceof DicomAttributeIndex i) {
                 translated.put(i.getColumnName(), me.getValue());
                 if (null != dicomAttributes) {
                     dicomAttributes.add(i);

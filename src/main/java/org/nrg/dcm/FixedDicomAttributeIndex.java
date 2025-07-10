@@ -40,9 +40,9 @@ implements DicomAttributeIndex {
 
     private static String makeColumnName(final int[] tagPath) {
         final StringBuilder sb = new StringBuilder("ft");
-        sb.append(String.format("%1$08x", tagPath[0]));
+        sb.append("%1$08x".formatted(tagPath[0]));
         for (int i = 1; i < tagPath.length; i++) {
-            sb.append("_").append(String.format("%1$08x", tagPath[i]));
+            sb.append("_").append("%1$08x".formatted(tagPath[i]));
         }
         return sb.toString();
     }
@@ -101,8 +101,8 @@ implements DicomAttributeIndex {
      */
     @Override
     public boolean equals(final Object o) {
-        return o instanceof FixedDicomAttributeIndex &&
-        Arrays.equals(path, ((FixedDicomAttributeIndex)o).path);
+        return o instanceof FixedDicomAttributeIndex fdai &&
+        Arrays.equals(path, fdai.path);
     }
 
 
