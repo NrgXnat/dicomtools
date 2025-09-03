@@ -21,7 +21,7 @@ import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.SpecificCharacterSet;
 import org.dcm4che2.data.Tag;
 import org.dcm4che2.data.VR;
-import org.dcm4che2.util.TagUtils;
+import org.dcm4che3.util.TagUtils;
 import org.nrg.util.ByteArray;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -463,7 +463,7 @@ public final class MergedDicomElement implements DicomElement {
 		if (null == sb) {
 			sb = new StringBuffer();
 		}
-		TagUtils.toStringBuffer(tag, sb);
+		sb.append(TagUtils.toString(tag));
 		sb.append(" ").append(vr);
 		sb.append(" #").append(length());
 		sb.append(" [");

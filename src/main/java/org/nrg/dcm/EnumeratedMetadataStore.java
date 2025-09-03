@@ -16,7 +16,7 @@ import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.dcm4che2.media.DicomDirReader;
 import org.dcm4che2.net.TransferCapability;
-import org.dcm4che2.util.StringUtils;
+import org.dcm4che3.util.StringUtils;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicomtools.utilities.DicomUtils;
@@ -1031,7 +1031,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 if (r.contains(Tag.ReferencedFileID)) {
                     // dcm4che breaks fields on the same character used as pathname separator ('\')
                     // this isn't such a bad thing, because we want to use the os-appropriate separator anyway
-                    final File file = new File(dir, StringUtils.join(r.getStrings(Tag.ReferencedFileID), File.separatorChar)).getCanonicalFile();
+                    final File file = new File(dir, StringUtils.concat(r.getStrings(Tag.ReferencedFileID), File.separatorChar)).getCanonicalFile();
                     assert file.getCanonicalPath().equals(file.getPath());
                     if (file.exists()) {
                         final DirectoryRecord.Type type = DirectoryRecord.Type.getInstance(r.getString(Tag.DirectoryRecordType));
