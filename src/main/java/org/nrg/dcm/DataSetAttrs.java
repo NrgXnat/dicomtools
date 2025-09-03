@@ -8,21 +8,20 @@
  */
 package org.nrg.dcm;
 
+import com.google.common.base.Function;
+import com.google.common.collect.Iterables;
+import com.google.common.collect.Sets;
+import org.dcm4che2.data.DicomObject;
+import org.dcm4che3.data.Tag;
+import org.nrg.attr.ConversionFailureException;
+import org.nrg.dicomtools.utilities.DicomUtils;
+import org.nrg.util.Opener;
+
 import java.io.IOException;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.SortedSet;
-
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicomtools.utilities.DicomUtils;
-import org.nrg.util.Opener;
-
-import com.google.common.base.Function;
-import com.google.common.collect.Iterables;
-import com.google.common.collect.Sets;
 
 /**
  * Manages reading DICOM files and retrieving attribute values.
