@@ -13,22 +13,35 @@ import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.*;
+import org.dcm4che2.data.DicomElement;
+import org.dcm4che2.data.DicomObject;
+import org.dcm4che3.data.Tag;
+import org.dcm4che3.data.UID;
+import org.dcm4che2.data.VR;
 import org.dcm4che2.io.DicomInputHandler;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.StopTagInputHandler;
 import org.dcm4che2.iod.module.macro.Code;
+import org.dcm4che3.util.TagUtils;
 import org.nrg.dcm.DicomAttributeIndex;
 import org.nrg.dcm.RequiredAttributeUnsetException;
 import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import org.nrg.framework.exceptions.NrgRuntimeException;
 
-import java.io.*;
+import java.io.BufferedInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.util.*;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.TimeZone;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -92,7 +105,7 @@ public class DicomUtils {
             }
         }
         try {
-            return Tag.forName(headerId);
+            return TagUtils.forName(headerId);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Invalid DICOM tag: unknown tag name. Submitted tag: " + headerId);
         }
@@ -112,7 +125,11 @@ public class DicomUtils {
     public static String getDicomAttribute(final int tag) {
         if (DICOM_TAGS.isEmpty()) {
             synchronized (DICOM_TAGS) {
-                for (Field field : Tag.class.getDeclaredFields()) {
+                Field[] fields = Tag.class.getDeclaredFields();
+                for (Field field : fields) {
+                    if (field.getType() != int.class) {
+                        continue;
+                    }
                     try {
                         DICOM_TAGS.put(field.getInt(null), field.getName());
                     } catch (IllegalAccessException ignored) {
