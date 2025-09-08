@@ -15,16 +15,21 @@ import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.dcm4che2.data.DicomElement;
 import org.dcm4che2.data.DicomObject;
-import org.dcm4che3.data.Tag;
-import org.dcm4che3.data.UID;
 import org.dcm4che2.data.VR;
 import org.dcm4che2.io.DicomInputHandler;
 import org.dcm4che2.io.DicomInputStream;
 import org.dcm4che2.io.StopTagInputHandler;
-import org.dcm4che2.iod.module.macro.Code;
+//import org.dcm4che2.iod.module.macro.Code;
+import org.dcm4che3.data.Code;
+import org.dcm4che3.data.Attributes;
+import org.dcm4che3.data.Tag;
+import org.dcm4che3.data.UID;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dcm.DicomAttributeIndex;
 import org.nrg.dcm.RequiredAttributeUnsetException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import org.nrg.framework.exceptions.NrgRuntimeException;
 
@@ -37,9 +42,11 @@ import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.TimeZone;
 import java.util.function.Function;
@@ -196,11 +203,11 @@ public class DicomUtils {
      *
      * @throws IOException If an error occurs reading the submitted file.
      */
-    public static Code[] getCodes(final File file) throws IOException {
-        try (DicomInputStream input = new DicomInputStream(file)) {
-            input.setHandler(new StopTagInputHandler(RecordTag + 1));
-            DicomObject dicomObject = input.readDicomObject();
-            return getCodes(dicomObject);
+    public static List<Code> getCodes(final File file) {
+        try {
+            return getCodes(DicomObjectFactory.newInstance(file, RecordTag+1));
+        } catch (MizerException e) {
+            return new ArrayList<>();
         }
     }
 
@@ -212,9 +219,21 @@ public class DicomUtils {
      *
      * @return The codes found in the DICOM header field specified by the {@link #RecordTag} value.
      */
-    public static Code[] getCodes(final DicomObject dicomObject) {
-        final DicomElement record = dicomObject.get(RecordTag);
-        return Code.toCodes(record);
+    public static List<Code> getCodes(final DicomObjectI dicomObject) {
+        List<Code> codes = new ArrayList<>();
+        Attributes attrs = dicomObject.getAttributes();
+
+        for (int tag : attrs.tags()) {
+            if (attrs.getVR(tag).equals(org.dcm4che3.data.VR.SQ)) {
+                for (Attributes item : attrs.getSequence(tag)) {
+                    if (item.containsValue(Tag.CodeValue) && item.containsValue(Tag.CodingSchemeDesignator)) {
+                        Code code = new Code(item);
+                        codes.add(code);
+                    }
+                }
+            }
+        }
+        return codes;
     }
 
     public static String getStringRequired(final DicomObject o, final int tag) throws RequiredAttributeUnsetException {
