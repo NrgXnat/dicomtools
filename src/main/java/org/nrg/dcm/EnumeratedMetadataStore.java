@@ -11,7 +11,14 @@ package org.nrg.dcm;
 import com.google.common.base.Function;
 import com.google.common.base.Joiner;
 import com.google.common.base.Predicate;
-import com.google.common.collect.*;
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.ImmutableSet;
+import com.google.common.collect.ImmutableSetMultimap;
+import com.google.common.collect.Iterables;
+import com.google.common.collect.Lists;
+import com.google.common.collect.Maps;
+import com.google.common.collect.SetMultimap;
+import com.google.common.collect.Sets;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che2.data.Tag;
 import org.dcm4che2.media.DicomDirReader;
@@ -19,6 +26,9 @@ import org.dcm4che2.net.TransferCapability;
 import org.dcm4che3.util.StringUtils;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.nrg.attr.ConversionFailureException;
+import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.progress.NullProgressUpdater;
 import org.nrg.progress.ProgressMonitorI;
@@ -29,13 +39,36 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.sql.DataSource;
-import java.io.*;
+import java.io.Closeable;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.PrintStream;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.sql.*;
-import java.util.*;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
-import static org.nrg.dcm.Attributes.*;
+import static org.nrg.dcm.Attributes.SOPClassUID;
+import static org.nrg.dcm.Attributes.SeriesInstanceUID;
+import static org.nrg.dcm.Attributes.StudyInstanceUID;
+import static org.nrg.dcm.Attributes.TransferSyntaxUID;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
@@ -50,13 +83,13 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * @author aditya
      */
     private class FileOp {
-        final Function<DicomObject, DicomObject> dicomOp;
+        final Function<DicomObjectI, DicomObjectI> dicomOp;
 
         FileOp() {
             this.dicomOp = null;
         }
 
-        FileOp(final Function<DicomObject, DicomObject> dicomOp) {
+        FileOp(final Function<DicomObjectI, DicomObjectI> dicomOp) {
             this.dicomOp = dicomOp;
         }
 
@@ -105,14 +138,14 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 add(statement, resource, addCols);
             } else {
                 try (final InputStream in = uriOpener.open(resource)) {
-                    final DicomObject o = this.dicomOp.apply(DicomUtils.read(in));
-                    add(resource, o, addCols);
-                } catch (RuntimeException e) {
+                    final DicomObjectI o = this.dicomOp.apply(DicomObjectFactory.newInstance(in));
+                    add(resource, o.getDcm4che2Object(), addCols);
+                } catch (RuntimeException | MizerException e) {
                     final Throwable cause = e.getCause();
                     if (null != cause && cause instanceof SQLException) {
                         throw (SQLException) cause;
                     } else {
-                        throw e;
+                        throw new IOException(e);
                     }
                 }
             }
@@ -331,7 +364,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         findResources(resources.iterator(), new FileOp(), new NullProgressUpdater());
     }
 
-    public void add(Iterable<URI> resources, Function<DicomObject, DicomObject> fn)
+    public void add(Iterable<URI> resources, Function<DicomObjectI, DicomObjectI> fn)
             throws IOException, SQLException {
         findResources(resources.iterator(), new FileOp(fn), new NullProgressUpdater());
     }
