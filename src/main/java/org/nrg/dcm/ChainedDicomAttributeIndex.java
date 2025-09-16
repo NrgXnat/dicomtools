@@ -8,15 +8,14 @@
  */
 package org.nrg.dcm;
 
-import java.util.Arrays;
-import java.util.List;
-
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
+import com.google.common.collect.Lists;
+import org.nrg.dicom.mizer.objects.DicomElementI;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.google.common.collect.Lists;
+import java.util.Arrays;
+import java.util.List;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
@@ -38,7 +37,7 @@ public class ChainedDicomAttributeIndex extends AbstractDicomAttributeIndex
     }
 
     @Override
-    public String getAttributeName(final DicomObject dicomObject) {
+    public String getAttributeName(final DicomObjectI dicomObject) {
         return id;
     }
 
@@ -49,12 +48,12 @@ public class ChainedDicomAttributeIndex extends AbstractDicomAttributeIndex
         return id;
     }
 
-    public DicomElement getElement(final DicomObject o) {
+    public DicomElementI getElement(final DicomObjectI o) {
         for (final Integer[] path : paths) {
-            final DicomElement e = getElement(o, path);
+            final DicomElementI e = getElement(o, path);
             if (null != e) {
                 try {
-                    logger.trace("Getting {} value from {}: {}", id, pathToString(o, path), Arrays.toString(e.getStrings(o.getSpecificCharacterSet(), false)));
+                    logger.trace("Getting {} value from {}: {}", id, pathToString(o, path), Arrays.toString(e.getStrings()));
                 } catch (Throwable t) {
                     logger.warn("Unable to extract value", t);
                 }
@@ -67,9 +66,9 @@ public class ChainedDicomAttributeIndex extends AbstractDicomAttributeIndex
     /* (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#getPath(org.dcm4che2.data.DicomObject)
      */
-    public Integer[] getPath(final DicomObject context) {
+    public Integer[] getPath(final DicomObjectI context) {
         for (final Integer[] path : paths) {
-            final DicomElement e = getElement(context, path);
+            final DicomElementI e = getElement(context, path);
             if (null != e) {
                 return path;
             }

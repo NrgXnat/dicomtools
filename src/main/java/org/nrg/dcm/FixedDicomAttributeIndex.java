@@ -8,23 +8,17 @@
  */
 package org.nrg.dcm;
 
+import org.dcm4che3.util.TagUtils;
+import org.nrg.dicom.mizer.objects.DicomElementI;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
+
 import java.util.Arrays;
 
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che3.util.TagUtils;
-
-
-/**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
- *
- */
-public class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex
-implements DicomAttributeIndex {
+public class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex implements DicomAttributeIndex {
     private final int[] path;
     private final String column;
 
-    public FixedDicomAttributeIndex(final String columnName, final int...tagPath) {
+    public FixedDicomAttributeIndex(final String columnName, final int... tagPath) {
         if (0 == tagPath.length) {
             throw new IllegalArgumentException("must provide at least one tag");
         }
@@ -34,7 +28,7 @@ implements DicomAttributeIndex {
         column = columnName;
     }
 
-    public FixedDicomAttributeIndex(final int...tagPath) {
+    public FixedDicomAttributeIndex(final int... tagPath) {
         this(makeColumnName(tagPath), tagPath);
     }
 
@@ -50,28 +44,25 @@ implements DicomAttributeIndex {
     /* (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#getColumnName()
      */
-    public String getColumnName() { return column; }
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getElement(org.dcm4che2.data.DicomObject)
-     */
-    public DicomElement getElement(final DicomObject o) {
-        return o.get(path);
+    public String getColumnName() {
+        return column;
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getPath(org.dcm4che2.data.DicomObject)
-     */
-    public Integer[] getPath(final DicomObject context) {
+    public DicomElementI getElement(final DicomObjectI doi) {
+        if (path.length == 1) {
+            return doi.get(path[0]);
+        }
+        return doi.getElement(path);
+    }
+
+    public Integer[] getPath(final DicomObjectI context) {
         final Integer[] path = new Integer[this.path.length];
         for (int i = 0; i < path.length; i++) {
             path[i] = this.path[i];
         }
         return path;
     }
-    
+
     /*
      * (non-Javadoc)
      * @see java.lang.Object#toString()
@@ -102,11 +93,11 @@ implements DicomAttributeIndex {
     @Override
     public boolean equals(final Object o) {
         return o instanceof FixedDicomAttributeIndex &&
-        Arrays.equals(path, ((FixedDicomAttributeIndex)o).path);
+                Arrays.equals(path, ((FixedDicomAttributeIndex) o).path);
     }
 
 
-    public static DicomAttributeIndex[] makeIndices(int...tags) {
+    public static DicomAttributeIndex[] makeIndices(int... tags) {
         final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
         for (int i = 0; i < tags.length; i++) {
             indices[i] = new FixedDicomAttributeIndex(tags[i]);
@@ -114,7 +105,7 @@ implements DicomAttributeIndex {
         return indices;
     }
 
-    public static DicomAttributeIndex[] makeIndices(Integer...tags) {
+    public static DicomAttributeIndex[] makeIndices(Integer... tags) {
         final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
         for (int i = 0; i < tags.length; i++) {
             indices[i] = new FixedDicomAttributeIndex(tags[i]);

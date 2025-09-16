@@ -14,6 +14,8 @@ import com.google.common.collect.Sets;
 import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Tag;
 import org.nrg.attr.ConversionFailureException;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.util.Opener;
 
@@ -30,11 +32,11 @@ import java.util.SortedSet;
  */
 public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     private static final Comparator<DicomAttributeIndex> comparator = new DicomAttributeIndex.Comparator();
-    private final DicomObject                    o;
+    private final DicomObjectI doi;
     private final SortedSet<DicomAttributeIndex> tagSet;
 
     DataSetAttrs(final DicomObject o, final Collection<DicomAttributeIndex> indices) {
-        this.o = o;
+        this.doi = DicomObjectFactory.newInstance(o);
         this.tagSet = Sets.newTreeSet(comparator);
         tagSet.addAll(indices);
     }
@@ -52,8 +54,8 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     public String toString() {
         return super.toString() + Iterables.transform(tagSet,
                                                       new Function<DicomAttributeIndex, String>() {
-                                                          public String apply(final DicomAttributeIndex i) {
-                                                              return i.getAttributeName(o);
+                                                          public String apply(final DicomAttributeIndex dai) {
+                                                              return dai.getAttributeName(doi);
                                                           }
                                                       });
     }
@@ -69,7 +71,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
      * @throws ConversionFailureException If the value of the attribute can't be converted.
      */
     public String get(final DicomAttributeIndex index) throws ConversionFailureException {
-        return index.getString(o);
+        return index.getString(doi);
     }
 
     /*
