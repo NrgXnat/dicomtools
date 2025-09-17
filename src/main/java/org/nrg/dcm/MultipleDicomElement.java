@@ -115,6 +115,11 @@ public class MultipleDicomElement extends AbstractDicomElement implements DicomE
         return this;
     }
 
+    @Override
+    public String[] getStrings() {
+        //TODO need more works here. get data from byte[]. check code in MergedDicomElement
+        return super.getStrings();
+    }
 
     private static final ByteArray[] EMPTY_BA_ARRAY = {};
     public byte[] getBytes() {
