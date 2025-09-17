@@ -10,8 +10,7 @@ package org.nrg.dcm;
 
 import com.google.common.base.Function;
 import com.google.common.collect.SetMultimap;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.net.TransferCapability;
+import org.dcm4che3.net.TransferCapability;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.progress.ProgressMonitorI;
@@ -29,8 +28,8 @@ import java.util.Set;
  *
  */
 public interface DicomMetadataStore extends Closeable {
-    void add(URI resource, DicomObject o, Map<String,String> addCols) throws IOException,SQLException;
-    void add(URI resource, DicomObject o) throws IOException,SQLException;
+    void add(URI resource, DicomObjectI o, Map<String,String> addCols) throws IOException,SQLException;
+    void add(URI resource, DicomObjectI o) throws IOException,SQLException;
     void add(Iterable<URI> resources, Map<String,String> addCols, ProgressMonitorI pm) throws IOException,SQLException;
     void add(Iterable<URI> resources, ProgressMonitorI pm) throws IOException,SQLException;
     void add(Iterable<URI> resources, Map<String,String> addCols) throws IOException,SQLException;

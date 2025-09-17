@@ -8,10 +8,8 @@
  */
 package org.nrg.dcm;
 
-import com.google.common.base.Function;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
-import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Tag;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
@@ -35,8 +33,8 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     private final DicomObjectI doi;
     private final SortedSet<DicomAttributeIndex> tagSet;
 
-    DataSetAttrs(final DicomObject o, final Collection<DicomAttributeIndex> indices) {
-        this.doi = DicomObjectFactory.newInstance(o);
+    DataSetAttrs(final DicomObjectI o, final Collection<DicomAttributeIndex> indices) {
+        this.doi = o;
         this.tagSet = Sets.newTreeSet(comparator);
         tagSet.addAll(indices);
     }
@@ -44,7 +42,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     public static <T> DataSetAttrs create(final T resource,
                                           final Collection<DicomAttributeIndex> tags,
                                           Opener<T> opener) throws IOException {
-        return new DataSetAttrs(DicomUtils.read(opener.open(resource), Tag.PixelData - 1), tags);
+        return new DataSetAttrs(DicomObjectFactory.newInstance(DicomUtils.read(opener.open(resource), Tag.PixelData - 1)), tags);
     }
 
     /*
@@ -53,11 +51,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
      */
     public String toString() {
         return super.toString() + Iterables.transform(tagSet,
-                                                      new Function<DicomAttributeIndex, String>() {
-                                                          public String apply(final DicomAttributeIndex dai) {
-                                                              return dai.getAttributeName(doi);
-                                                          }
-                                                      });
+                dai -> dai.getAttributeName(doi));
     }
 
     /**

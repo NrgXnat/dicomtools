@@ -20,9 +20,9 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
 import org.dcm4che2.media.DicomDirReader;
-import org.dcm4che2.net.TransferCapability;
+import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.StringUtils;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.nrg.attr.ConversionFailureException;
@@ -139,7 +139,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
             } else {
                 try (final InputStream in = uriOpener.open(resource)) {
                     final DicomObjectI o = this.dicomOp.apply(DicomObjectFactory.newInstance(in));
-                    add(resource, o.getDcm4che2Object(), addCols);
+                    add(resource, o, addCols);
                 } catch (RuntimeException | MizerException e) {
                     final Throwable cause = e.getCause();
                     if (null != cause && cause instanceof SQLException) {
@@ -169,13 +169,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
     private static final Map<DicomAttributeIndex, String> UNCONSTRAINED          = Collections.emptyMap();
     private static final ProgressUpdaterFactory           progressUpdaterFactory = ProgressUpdaterFactory.getFactory();
 
-    private final static Function<File, URI> toURI = new Function<File, URI>() {
-        public URI apply(final File f) {
-            try {
-                return DicomUtils.getQualifiedUri(f.getPath());
-            } catch (URISyntaxException e) {
-                return f.toURI();
-            }
+    private final static Function<File, URI> toURI = f -> {
+        try {
+            return DicomUtils.getQualifiedUri(f.getPath());
+        } catch (URISyntaxException e) {
+            return f.toURI();
         }
     };
 
@@ -284,15 +282,31 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         while (rs.next()) {
             final String scuid = rs.getString(1);
             if (!tcmap.containsKey(scuid)) {
-                tcmap.put(scuid, new LinkedHashSet<String>());
+                tcmap.put(scuid, new LinkedHashSet<>());
             }
             tcmap.get(scuid).add(rs.getString(2));
         }
         final List<TransferCapability> tcs = Lists.newArrayList();
         for (Map.Entry<String, Set<String>> e : tcmap.entrySet()) {
-            tcs.add(new TransferCapability(e.getKey(), e.getValue().toArray(new String[0]), role));
+            TransferCapability tc = new TransferCapability();
+            tc.setSopClass(e.getKey());
+            tc.setRole(parseRole(role));
+            tc.setTransferSyntaxes(e.getValue().toArray(new String[0]));
+            tcs.add(tc);
         }
         return tcs.toArray(new TransferCapability[0]);
+    }
+
+    public static TransferCapability.Role parseRole(String roleStr) {
+        if (roleStr == null) return null;
+        switch (roleStr.trim().toUpperCase()) {
+            case "SCU":
+                return TransferCapability.Role.SCU;
+            case "SCP":
+                return TransferCapability.Role.SCP;
+            default:
+                throw new IllegalArgumentException("Unknown Role: " + roleStr);
+        }
     }
 
     private static Iterable<URI> toURIs(final Iterable<File> files) {
@@ -426,7 +440,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * (non-Javadoc)
      * @see org.nrg.dcm.DicomMetadataStore#add(java.io.File, org.dcm4che2.data.DicomObject)
      */
-    public void add(final URI resource, final DicomObject o) throws IOException, SQLException {
+    public void add(final URI resource, final DicomObjectI o) throws IOException, SQLException {
         add(resource, o, null);
     }
 
@@ -434,7 +448,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * (non-Javadoc)
      * @see org.nrg.dcm.DicomMetadataStore#add(java.io.File, org.dcm4che2.data.DicomObject, java.util.Map)
      */
-    public void add(final URI resource, final DicomObject o, final Map<String, String> addCols) throws IOException, SQLException {
+    public void add(final URI resource, final DicomObjectI o, final Map<String, String> addCols) throws IOException, SQLException {
         try (final Connection connection = dataSource.getConnection();
              final Statement statement = connection.createStatement()) {
             add(statement, resource, new DataSetAttrs(o, columns.keySet()), addCols);
@@ -867,11 +881,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                                                         Iterable<URI> files) throws SQLException {
         final StringBuilder sb = new StringBuilder("SELECT DISTINCT SOPClassUID, TransferSyntaxUID FROM ");
         sb.append(tableName).append(" WHERE uri IN ('");
-        Joiner.on("','").appendTo(sb, Iterables.transform(files, new Function<URI, String>() {
-            public String apply(final URI uri) {
-                return uri.toString();
-            }
-        }));
+        Joiner.on("','").appendTo(sb, Iterables.transform(files, uri -> uri.toString()));
         sb.append("')");
 
         try (final Connection connection = dataSource.getConnection();
@@ -1146,11 +1156,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         final StringBuilder sb = new StringBuilder("DELETE FROM ");
         sb.append(tableName);
         sb.append(" WHERE uri IN (");
-        Joiner.on(",").appendTo(sb, Iterables.transform(resources, new Function<URI, String>() {
-            public String apply(final URI resource) {
-                return "'" + resource.toString() + "'";
-            }
-        }));
+        Joiner.on(",").appendTo(sb, Iterables.transform(resources, resource -> "'" + resource.toString() + "'"));
         sb.append(")");
         try (final Connection connection = dataSource.getConnection();
              final Statement statement = connection.createStatement()) {
