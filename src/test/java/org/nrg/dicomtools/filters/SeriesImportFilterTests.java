@@ -13,12 +13,12 @@ import com.google.common.collect.ImmutableMap;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
-import org.dcm4che2.data.BasicDicomObject;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
-import org.dcm4che2.data.VR;
+import org.dcm4che3.data.Tag;
+import org.dcm4che3.data.VR;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.configuration.SeriesImportFilterTestsConfiguration;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.test.context.ContextConfiguration;
@@ -26,13 +26,22 @@ import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 
 import javax.inject.Inject;
 import java.io.IOException;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
-import static org.dcm4che2.data.Tag.*;
-import static org.dcm4che2.data.VR.CS;
-import static org.dcm4che2.data.VR.LO;
-import static org.junit.Assert.*;
+import static org.dcm4che3.data.Tag.BurnedInAnnotation;
+import static org.dcm4che3.data.Tag.Modality;
+import static org.dcm4che3.data.Tag.SeriesDescription;
+import static org.dcm4che3.data.VR.CS;
+import static org.dcm4che3.data.VR.LO;
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
 import static org.nrg.dicomtools.filters.SeriesImportFilter.KEY_LIST;
 
 @RunWith(SpringJUnit4ClassRunner.class)
@@ -163,24 +172,25 @@ public class SeriesImportFilterTests {
         assertThat(retrievedWhitelistWithTagNamesRegexFilterTags).isNotNull().hasSize(1).containsExactly(Tag.BurnedInAnnotation);
         assertThat(retrievedBlacklistWithTagNamesRegexFilterTags).isNotNull().hasSize(2).containsExactly(Tag.ImageType, Tag.BurnedInAnnotation);
 
-        final List<DicomObject> shouldIncludes = buildDicomObjects(SHOULD_INCLUDES);
-        for (final DicomObject shouldInclude : shouldIncludes) {
+        final List<DicomObjectI> shouldIncludes = buildDicomObjects(SHOULD_INCLUDES);
+        for (final DicomObjectI shouldInclude : shouldIncludes) {
             assertTrue(retrievedModalityMapFilter.shouldIncludeDicomObject(shouldInclude));
         }
-        final List<DicomObject> shouldNotIncludes = buildDicomObjects(SHOULD_NOT_INCLUDES);
-        for (final DicomObject shouldNotInclude : shouldNotIncludes) {
+        final List<DicomObjectI> shouldNotIncludes = buildDicomObjects(SHOULD_NOT_INCLUDES);
+        for (final DicomObjectI shouldNotInclude : shouldNotIncludes) {
             assertFalse(retrievedModalityMapFilter.shouldIncludeDicomObject(shouldNotInclude));
         }
     }
 
-    private List<DicomObject> buildDicomObjects(final ImmutableMap<String, List<ImmutableMap<Integer, ImmutablePair<VR, String>>>> dataSet) {
-        final List<DicomObject> dicomObjects = new ArrayList<>();
+    private List<DicomObjectI> buildDicomObjects(final ImmutableMap<String, List<ImmutableMap<Integer, ImmutablePair<VR, String>>>> dataSet) {
+        final List<DicomObjectI> dicomObjects = new ArrayList<>();
         for (final String sessionModality : dataSet.keySet()) {
             for (final ImmutableMap<Integer, ImmutablePair<VR, String>> sessionMap : dataSet.get(sessionModality)) {
-                final DicomObject dicomObject = new BasicDicomObject();
+                final DicomObjectI dicomObject = DicomObjectFactory.newInstance();
                 for (final int tag : sessionMap.keySet()) {
                     final Pair<VR, String> value = sessionMap.get(tag);
-                    dicomObject.putString(tag, value.getLeft(), value.getRight());
+                    dicomObject.putString(tag, value.getValue());
+//                    dicomObject.putString(tag, value.getLeft(), value.getRight());
                 }
             }
         }

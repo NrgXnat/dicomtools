@@ -13,12 +13,20 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
+import org.dcm4che3.util.TagUtils;
+import org.nrg.dicom.mizer.objects.DicomElementI;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import java.io.IOException;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 @Slf4j
@@ -58,14 +66,14 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
     }
 
     // TODO: Eventually this can be replaced with a lambda that tells the target methods how to get tags from maps and DicomObjects.
-    public static Map<String, String> convertDicomObjectToMap(final DicomObject dicomObject) {
+    public static Map<String, String> convertDicomObjectToMap(final DicomObjectI dicomObject) {
         final Map<String, String> values = new HashMap<>();
         for (final String parameter : DICOM_TAG_NAMES) {
-            final int tag = Tag.forName(parameter);
+            final int tag = TagUtils.forName(parameter);
             if (dicomObject.contains(tag)) {
-                final DicomElement element = dicomObject.get(tag);
+                final DicomElementI element = dicomObject.get(tag);
                 if (!element.hasItems()) {
-                    final String value = element.getValueAsString(dicomObject.getSpecificCharacterSet(), 0);
+                    final String value = element.getValueAsString();
                     if (StringUtils.isNotBlank(value)) {
                         values.put(parameter, value);
                     }
@@ -200,7 +208,7 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
             return value >= 0
                    ? new DicomTag(value, field.getName())
                    : null;
-        } catch (IllegalAccessException e) {
+        } catch (IllegalAccessException |IllegalArgumentException e) {
             // Ignore this, if we're not allowed to see it, we don't care about it.
             return null;
         }

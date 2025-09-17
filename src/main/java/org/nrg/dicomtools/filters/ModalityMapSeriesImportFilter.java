@@ -13,15 +13,23 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.DicomElement;
 import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.util.TagUtils;
+import org.nrg.dicom.mizer.objects.DicomElementI;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import javax.script.ScriptException;
 import java.io.IOException;
-import java.util.*;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -69,7 +77,7 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
     }
 
     @Override
-    public String findModality(final DicomObject dicomObject) {
+    public String findModality(final DicomObjectI dicomObject) {
         return findModality(convertDicomObjectToMap(dicomObject));
     }
 
@@ -92,12 +100,12 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
     }
 
     @Override
-    public boolean shouldIncludeDicomObject(final DicomObject dicomObject) {
+    public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject) {
         return shouldIncludeDicomObject(convertDicomObjectToMap(dicomObject), null);
     }
 
     @Override
-    public boolean shouldIncludeDicomObject(final DicomObject dicomObject, final String targetModality) {
+    public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject, final String targetModality) {
         return shouldIncludeDicomObject(convertDicomObjectToMap(dicomObject), targetModality);
     }
 
@@ -250,7 +258,7 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
      */
     @Override
     protected Collection<Integer> getFilterTagsImpl() {
-        return _modalityMap.values().stream().map(this::getScriptParameters).flatMap(Collection::stream).distinct().map(Tag::toTag).collect(Collectors.toList());
+        return _modalityMap.values().stream().map(this::getScriptParameters).flatMap(Collection::stream).distinct().map(TagUtils::forName).collect(Collectors.toList());
     }
 
     /**
@@ -295,14 +303,14 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
         return StringUtils.isNotBlank(key) && RESERVED_KEYS.contains(key.toLowerCase());
     }
 
-    private Map<String, String> getDicomHeadersAsMap(final Set<String> parameters, final DicomObject dicomObject) {
+    private Map<String, String> getDicomHeadersAsMap(final Set<String> parameters, final DicomObjectI dicomObject) {
         final Map<String, String> values = new HashMap<>();
         for (final String parameter : parameters) {
-            final int tag = Tag.forName(parameter);
+            final int tag = TagUtils.forName(parameter);
             if (dicomObject.contains(tag)) {
-                final DicomElement element = dicomObject.get(tag);
+                final DicomElementI element = dicomObject.get(tag);
                 if (!element.hasItems()) {
-                    final String value = element.getValueAsString(dicomObject.getSpecificCharacterSet(), 0);
+                    final String value = element.getValueAsString();
                     if (StringUtils.isNotBlank(value)) {
                         values.put(parameter, value);
                     }
@@ -334,7 +342,7 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
     }
 
     @SuppressWarnings("unused")
-    private boolean isExcluded(final DicomObject dicomObject) {
+    private boolean isExcluded(final DicomObjectI dicomObject) {
         return _modalityMap.containsKey(KEY_EXCLUDE) && isExcluded(getDicomHeadersAsMap(getScriptParameters(_modalityMap.get(KEY_EXCLUDE)), dicomObject));
     }
 
