@@ -24,6 +24,7 @@ import org.dcm4che3.data.Code;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
+import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dcm.DicomAttributeIndex;
 import org.nrg.dcm.RequiredAttributeUnsetException;
@@ -544,6 +545,18 @@ public class DicomUtils {
             } else {
                 return new Date(date.getTime() + time.getTime() + TIME_ZONE.getOffset(date.getTime()));
             }
+        }
+    }
+
+    public static TransferCapability.Role parseRole(String roleStr) {
+        if (roleStr == null) return null;
+        switch (roleStr.trim().toUpperCase()) {
+            case "SCU":
+                return TransferCapability.Role.SCU;
+            case "SCP":
+                return TransferCapability.Role.SCP;
+            default:
+                throw new IllegalArgumentException("Unknown Role: " + roleStr);
         }
     }
 

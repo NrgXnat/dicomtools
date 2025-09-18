@@ -13,7 +13,6 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -161,7 +160,7 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
 
     /**
      * Indicates whether the filter has strict parameter representation requirements. When strict parameter representation is active,
-     * any parameters referenced in a script <i>must</i> be present in the submitted {@link DicomObject DICOM object} or value map.
+     * any parameters referenced in a script <i>must</i> be present in the submitted {@link DicomObjectI DICOM object} or value map.
      * If any values are missing during evaluation, an exception will be thrown. If strict parameter representation is inactive, any
      * missing parameter values are simply represented as blanks.
      *

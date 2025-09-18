@@ -20,8 +20,8 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
 import org.dcm4che2.data.DicomObject;
-import org.dcm4che3.data.Tag;
 import org.dcm4che2.media.DicomDirReader;
+import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.StringUtils;
 import org.hsqldb.jdbc.JDBCDataSource;
@@ -290,23 +290,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         for (Map.Entry<String, Set<String>> e : tcmap.entrySet()) {
             TransferCapability tc = new TransferCapability();
             tc.setSopClass(e.getKey());
-            tc.setRole(parseRole(role));
+            tc.setRole(DicomUtils.parseRole(role));
             tc.setTransferSyntaxes(e.getValue().toArray(new String[0]));
             tcs.add(tc);
         }
         return tcs.toArray(new TransferCapability[0]);
-    }
-
-    public static TransferCapability.Role parseRole(String roleStr) {
-        if (roleStr == null) return null;
-        switch (roleStr.trim().toUpperCase()) {
-            case "SCU":
-                return TransferCapability.Role.SCU;
-            case "SCP":
-                return TransferCapability.Role.SCP;
-            default:
-                throw new IllegalArgumentException("Unknown Role: " + roleStr);
-        }
     }
 
     private static Iterable<URI> toURIs(final Iterable<File> files) {
