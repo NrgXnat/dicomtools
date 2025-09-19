@@ -16,15 +16,14 @@ import org.apache.commons.io.FileUtils;
 import org.apache.tools.ant.Project;
 import org.apache.tools.ant.taskdefs.Copy;
 import org.apache.tools.ant.taskdefs.Delete;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Ignore;
 import org.junit.Test;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.util.FileURIOpener;
 
@@ -159,8 +158,8 @@ public class EnumeratedMetadataStoreTest {
         assertEquals(0, store.getSize());
 
         final URI uri = toURI(otherFileNames[0]);
-        final DicomObject o = DicomUtils.read(new File(uri), Math.max(Tag.StudyInstanceUID, Tag.SeriesInstanceUID));
-        store.add(uri, DicomObjectFactory.newInstance(o));
+        final DicomObjectI o = DicomUtils.read(new File(uri), Math.max(Tag.StudyInstanceUID, Tag.SeriesInstanceUID));
+        store.add(uri, o);
         assertEquals(1, store.getSize());
         assertTrue(store.getResources().contains(uri));
     }

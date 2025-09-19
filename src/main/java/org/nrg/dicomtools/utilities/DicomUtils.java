@@ -13,28 +13,23 @@ import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.dcm4che2.data.DicomElement;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.data.VR;
-import org.dcm4che2.io.DicomInputHandler;
-import org.dcm4che2.io.DicomInputStream;
-import org.dcm4che2.io.StopTagInputHandler;
-//import org.dcm4che2.iod.module.macro.Code;
-import org.dcm4che3.data.Code;
 import org.dcm4che3.data.Attributes;
+import org.dcm4che3.data.Code;
+import org.dcm4che3.data.ElementDictionary;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
+import org.dcm4che3.data.VR;
 import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dcm.DicomAttributeIndex;
 import org.nrg.dcm.RequiredAttributeUnsetException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
+import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import org.nrg.framework.exceptions.NrgRuntimeException;
 
-import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -43,6 +38,7 @@ import java.lang.reflect.Field;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
@@ -81,7 +77,7 @@ public class DicomUtils {
     public static final Pattern DICOM_TAG = Pattern.compile("^(?<open>[(]?)(?<tag>(?<prefix>[\\p{Alnum}]{4}),(?<suffix>[\\p{Alnum}]{4}))(?<close>[)]?)$");
 
     /**
-     * Converts a map with {@link DicomAttributeIndex} keys to one with string keys. This calls the {@link DicomAttributeIndex#getPath(DicomObject)} method
+     * Converts a map with {@link DicomAttributeIndex} keys to one with string keys. This calls the {@link DicomAttributeIndex#getPath(DicomObjectI)} method
      * and uses the first integer in the returned array. That is converted to the attribute tag name using the {@link #getDicomAttribute(int)} method.
      */
     public static final Function<Map<DicomAttributeIndex, String>, Map<String, String>> MAP_BY_ATTRIBUTE_TO_STRING_FUNCTION = map -> map.keySet().stream().collect(Collectors.toMap(DicomUtils::getDicomAttribute, map::get));
@@ -154,7 +150,7 @@ public class DicomUtils {
 
     /**
      * Gets the DICOM attribute name&mdash;e.g. SeriesDescription, Modality, or StudyInstanceUID&mdash;for the indicated
-     * tag. This calls the {@link DicomAttributeIndex#getPath(DicomObject)} method to get the integer value of the tag.
+     * tag. This calls the {@link DicomAttributeIndex#getPath(DicomObjectI)} method to get the integer value of the tag.
      * If the attribute is a nested tag, this method uses the last item in the path. This may work properly, but you may
      * get unpredictable results.
      *
@@ -192,10 +188,33 @@ public class DicomUtils {
         return getDicomAttribute(parseDicomHeaderId(tag));
     }
 
+    public static String getAttributeName(DicomObjectI doi, int tag) {
+        ElementDictionary dict = ElementDictionary.getStandardElementDictionary();
+        org.dcm4che3.data.Attributes attrs = doi.getAttributes();
+        String name = dict.keywordOf(tag);
+        if (name != null && !name.isEmpty()) {
+            return name;
+        }
+
+        if (TagUtils.isPrivateTag(tag)) {
+            int creatorTag = TagUtils.creatorTagOf(tag);
+            String creatorID = attrs.getString(creatorTag);
+            if (creatorID != null) {
+                name = ElementDictionary.keywordOf(tag, creatorID);
+                if (name != null && !name.isEmpty()) {
+                    return name;
+                }
+                return String.format("PrivateTag_%08X_%s", tag, creatorID);
+            }
+            return String.format("PrivateTag_%08X", tag);
+        }
+        return String.format("Tag_%08X", tag);
+    }
+
     /**
      * Retrieves codes indicating the deidentification methods from DICOM data contained in the submitted file. The
      * codes are taken from the DICOM tag indicated by the {@link #RecordTag} value. This method reads the DICOM header
-     * values from the file into a DICOM object then calls the {@link #getCodes(DicomObject)} method to extract the
+     * values from the file into a DICOM object then calls the {@link #getCodes(DicomObjectI)} method to extract the
      * appropriate values.
      *
      * @param file The file from which DICOM data should be retrieved.
@@ -225,7 +244,7 @@ public class DicomUtils {
         Attributes attrs = dicomObject.getAttributes();
 
         for (int tag : attrs.tags()) {
-            if (attrs.getVR(tag).equals(org.dcm4che3.data.VR.SQ)) {
+            if (attrs.getVR(tag).equals(VR.SQ)) {
                 for (Attributes item : attrs.getSequence(tag)) {
                     if (item.containsValue(Tag.CodeValue) && item.containsValue(Tag.CodingSchemeDesignator)) {
                         Code code = new Code(item);
@@ -237,60 +256,64 @@ public class DicomUtils {
         return codes;
     }
 
-    public static String getStringRequired(final DicomObject o, final int tag) throws RequiredAttributeUnsetException {
-        final String v = o.getString(tag);
-        if (null == v || "".equals(v)) {
-            throw new RequiredAttributeUnsetException(o, tag);
+    public static String getStringRequired(final DicomObjectI doi, final int tag) throws RequiredAttributeUnsetException {
+        final String value = doi.getString(tag);
+        if (StringUtils.isBlank(value)) {
+            throw new RequiredAttributeUnsetException(doi, tag);
         } else {
-            return v;
+            return value;
         }
     }
 
-    public static String getTransferSyntaxUID(final DicomObject o) {
+    public static String getTransferSyntaxUID(final DicomObjectI doi) {
         // Default TS UID is Implicit VR LE (PS 3.5, Section 10)
-        return o.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
-    }
-
-    /**
-     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. In
-     * comparison to the {@link #getStopTagInputHandler(int)} version, this method truncates any part of the long value
-     * <i>above</i> the value of 2 bytes (0xFFFFFFFF).
-     *
-     * @param stopTag The last tag to be processed.
-     *
-     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
-     */
-    public static StopTagInputHandler getStopTagInputHandler(final long stopTag) {
-        // Scanning Sequence is the largest internally required tag:
-        // > SOP Class UID and all of File metainformation Header
-        final long truncated = 0xffffffffL & stopTag;
-        if (0xffffffffL == truncated) {
-            return null;
+        String tuid =doi.getString(Tag.TransferSyntaxUID);
+        if (tuid ==null) {
+            tuid =UID.ImplicitVRLittleEndian;
         }
-        return getStopTagInputHandler((int) truncated);
+        return tuid;
     }
-
-    /**
-     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. The
-     * maximum stop-tag value is {@link Tag#ScanningSequence}. If you need to anonymize tag values above this, you
-     * should call {@link #getMaxStopTagInputHandler()} or create the {@link StopTagInputHandler} directly.
-     *
-     * @param stopTag The last tag to be processed.
-     *
-     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
-     */
-    public static StopTagInputHandler getStopTagInputHandler(final int stopTag) {
-        return (stopTag > Tag.PixelData) ? MAX_STOP_TAG_INPUT_HANDLER : stopTag > 0 ? new StopTagInputHandler(stopTag + 1) : null;
-    }
-
-    /**
-     * Returns the maximum useful stop-tag input handler, which processes all DICOM tags up to the pixel data.
-     *
-     * @return The maximum useful stop-tag input handler.
-     */
-    public static StopTagInputHandler getMaxStopTagInputHandler() {
-        return MAX_STOP_TAG_INPUT_HANDLER;
-    }
+//
+//    /**
+//     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. In
+//     * comparison to the {@link #getStopTagInputHandler(int)} version, this method truncates any part of the long value
+//     * <i>above</i> the value of 2 bytes (0xFFFFFFFF).
+//     *
+//     * @param stopTag The last tag to be processed.
+//     *
+//     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
+//     */
+//    public static StopTagInputHandler getStopTagInputHandler(final long stopTag) {
+//        // Scanning Sequence is the largest internally required tag:
+//        // > SOP Class UID and all of File metainformation Header
+//        final long truncated = 0xffffffffL & stopTag;
+//        if (0xffffffffL == truncated) {
+//            return null;
+//        }
+//        return getStopTagInputHandler((int) truncated);
+//    }
+//
+//    /**
+//     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. The
+//     * maximum stop-tag value is {@link Tag#ScanningSequence}. If you need to anonymize tag values above this, you
+//     * should call {@link #getMaxStopTagInputHandler()} or create the {@link StopTagInputHandler} directly.
+//     *
+//     * @param stopTag The last tag to be processed.
+//     *
+//     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
+//     */
+//    public static StopTagInputHandler getStopTagInputHandler(final int stopTag) {
+//        return (stopTag > Tag.PixelData) ? MAX_STOP_TAG_INPUT_HANDLER : stopTag > 0 ? new StopTagInputHandler(stopTag + 1) : null;
+//    }
+//
+//    /**
+//     * Returns the maximum useful stop-tag input handler, which processes all DICOM tags up to the pixel data.
+//     *
+//     * @return The maximum useful stop-tag input handler.
+//     */
+//    public static StopTagInputHandler getMaxStopTagInputHandler() {
+//        return MAX_STOP_TAG_INPUT_HANDLER;
+//    }
 
     /**
      * Reads a new DicomObject from the given InputStream
@@ -302,21 +325,22 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final InputStream in, final DicomInputHandler handler) throws IOException {
-        try (final DicomInputStream din = new DicomInputStream(new BufferedInputStream(in))) {
-            if (null != handler) {
-                din.setHandler(handler);
-            }
-            final DicomObject o = din.readDicomObject();
-            if (o.contains(Tag.SOPClassUID)) {
-                return o;
-            } else {
-                throw new IOException("no SOP class UID in prospective DICOM object");
-            }
-        } catch (Throwable t) {
-            throw new IOException("unable to read as DICOM", t);
-        }
-    }
+//    public static DicomObjectI read(final InputStream in, final int stopTag) throws IOException {
+//        DicomObjectI doi = DicomObjectFactory.newInstance(in);
+//        try (final DicomInputStream din = new DicomInputStream(new BufferedInputStream(in))) {
+//            if (null != handler) {
+//                din.setHandler(handler);
+//            }
+//            final DicomObject o = din.readDicomObject();
+//            if (o.contains(Tag.SOPClassUID)) {
+//                return o;
+//            } else {
+//                throw new IOException("no SOP class UID in prospective DICOM object");
+//            }
+//        } catch (Throwable t) {
+//            throw new IOException("unable to read as DICOM", t);
+//        }
+//    }
 
     /**
      * Reads a new DicomObject from the given InputStream
@@ -328,8 +352,12 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final InputStream in, final int maxTag) throws IOException {
-        return read(in, getStopTagInputHandler(maxTag));
+    public static DicomObjectI read(final InputStream in, final int maxTag) throws IOException {
+        try {
+            return DicomObjectFactory.newInstance(in, maxTag);
+        } catch (MizerException e) {
+            throw new IOException(e);
+        }
     }
 
     /**
@@ -341,39 +369,44 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final InputStream in) throws IOException {
-        return read(in, null);
-    }
-
-    /**
-     * Reads the named file into a new DicomObject
-     *
-     * @param file    File to be read
-     * @param handler determines whether next DICOM element should be read
-     *
-     * @return new DicomObject
-     *
-     * @throws IOException When an error occurs reading or writing data.
-     */
-    public static DicomObject read(final File file, final DicomInputHandler handler) throws IOException {
-        try (final InputStream fin = file.getName().endsWith(GZIP_SUFFIX) ? new GZIPInputStream(new FileInputStream(file)) : new FileInputStream(file)) {
-            return read(fin, handler);
+    public static DicomObjectI read(final InputStream in) throws IOException {
+        try {
+            return DicomObjectFactory.newInstance(in);
+        } catch (MizerException e) {
+            throw new IOException(e);
         }
     }
 
     /**
      * Reads the named file into a new DicomObject
      *
-     * @param file   File to be read
-     * @param maxTag last tag to be included in the object
+     * @param file    File to be read
+//     * @param handler determines whether next DICOM element should be read
      *
      * @return new DicomObject
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final File file, final int maxTag) throws IOException {
-        return read(file, getStopTagInputHandler(maxTag));
+    public static DicomObjectI read(final File file, final int stopTag) throws IOException {
+        try (final InputStream fin = file.getName().endsWith(GZIP_SUFFIX) ? new GZIPInputStream(Files.newInputStream(file.toPath())) :
+                new FileInputStream(file)) {
+            return read(fin, stopTag);
+        }
     }
+//
+//    /**
+//     * Reads the named file into a new DicomObject
+//     *
+//     * @param file   File to be read
+//     * @param maxTag last tag to be included in the object
+//     *
+//     * @return new DicomObject
+//     *
+//     * @throws IOException When an error occurs reading or writing data.
+//     */
+//    public static DicomObject read(final File file, final int maxTag) throws IOException {
+//        return read(file, getStopTagInputHandler(maxTag));
+//    }
 
     /**
      * Reads the complete named file into a new DicomObject
@@ -384,46 +417,51 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final File file) throws IOException {
-        return read(file, null);
-    }
-
-    /**
-     * Reads a DicomObject from the named resource.
-     *
-     * @param uri     URI of the resource to be read
-     * @param handler The handler for DICOM.
-     *
-     * @return The new DicomObject
-     *
-     * @throws IOException When an error occurs reading or writing data.
-     */
-    public static DicomObject read(final URI uri, final DicomInputHandler handler) throws IOException {
-        if ("file".equals(uri.getScheme())) {
-            return read(new File(uri), handler);
-        } else if (uri.isAbsolute()) {
-            final URL url = uri.toURL();
-            try (final InputStream in = url.openStream()) {
-                return read(in, handler);
-            }
-        } else {
-            throw new IllegalArgumentException("URIs must be absolute");
+    public static DicomObjectI read(final File file) throws IOException {
+        try (final InputStream fin = file.getName().endsWith(GZIP_SUFFIX) ? new GZIPInputStream(Files.newInputStream(file.toPath())) :
+                Files.newInputStream(file.toPath())) {
+            return DicomObjectFactory.newInstance(fin);
+        } catch (MizerException e) {
+            throw new IOException(e);
         }
     }
 
     /**
      * Reads a DicomObject from the named resource.
      *
-     * @param uri    URI of the resource to be read
-     * @param maxTag last tag to be included in the object
+     * @param uri     URI of the resource to be read
+//     * @param handler The handler for DICOM.
      *
-     * @return new DicomObject
+     * @return The new DicomObject
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final URI uri, final int maxTag) throws IOException {
-        return read(uri, getStopTagInputHandler(maxTag));
+    public static DicomObjectI read(final URI uri, final int stopTag) throws IOException {
+        if ("file".equals(uri.getScheme())) {
+            return read(new File(uri), stopTag);
+        } else if (uri.isAbsolute()) {
+            final URL url = uri.toURL();
+            try (final InputStream in = url.openStream()) {
+                return read(in, stopTag);
+            }
+        } else {
+            throw new IllegalArgumentException("URIs must be absolute");
+        }
     }
+//
+//    /**
+//     * Reads a DicomObject from the named resource.
+//     *
+//     * @param uri    URI of the resource to be read
+//     * @param maxTag last tag to be included in the object
+//     *
+//     * @return new DicomObject
+//     *
+//     * @throws IOException When an error occurs reading or writing data.
+//     */
+//    public static DicomObject read(final URI uri, final int maxTag) throws IOException {
+//        return read(uri, getStopTagInputHandler(maxTag));
+//    }
 
     /**
      * Reads a complete DicomObject from the named resource.
@@ -434,8 +472,8 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
-    public static DicomObject read(final URI uri) throws IOException {
-        return read(uri, null);
+    public static DicomObjectI read(final URI uri) throws IOException {
+        return read(new File(uri));
     }
 
     public static URI getQualifiedUri(final String address) throws URISyntaxException {
@@ -469,33 +507,54 @@ public class DicomUtils {
     }
 
     private interface Converter {
-        String convert(DicomObject o, DicomElement e) throws AttributeVRMismatchException;
+        String convert(DicomObjectI o, DicomElementI e) throws AttributeVRMismatchException;
+    }
+
+    public static boolean isBigEndian(final DicomObjectI doi) {
+        String tsuid = doi.getAttributes().getString(Tag.TransferSyntaxUID);
+        return  UID.ExplicitVRBigEndian.equals(tsuid);
     }
 
     private final static Map<VR, Converter> conversions =
             ImmutableMap.of(VR.SQ, (dicomObject, dicomElement) -> {
-                                throw new AttributeVRMismatchException(dicomElement.tag(), dicomElement.vr());
-                            },
-                            VR.UN, (dicomObject, dicomElement) -> dicomElement.getString(dicomObject.getSpecificCharacterSet(), false),
-                            VR.AT, (dicomObject, dicomElement) -> join(dicomElement.getInts(false)),
-                            VR.OB, (dicomObject, dicomElement) -> VR.OB.toString(dicomElement.getBytes(), dicomObject.bigEndian(), dicomObject.getSpecificCharacterSet()));
+                        throw new AttributeVRMismatchException(dicomElement.tag(), dicomElement.getVRAsString());
+                    },
+                    VR.UN, (dicomObject, dicomElement) -> dicomObject.getString(dicomElement.tag()),
+                    VR.AT, (dicomObject, dicomElement) -> join(dicomObject.getAttributes().getInts(dicomElement.tag())),
+                    VR.OB, (dicomObject, dicomElement) -> {
+                        Object obj = VR.OB.toStrings(dicomElement.getBytes(),
+                                isBigEndian(dicomObject),
+                                dicomObject.getAttributes().getSpecificCharacterSet());
+                        if (obj instanceof String[]) {
+                            String[] arr = (String[]) obj;
+                            if (arr.length == 0) {
+                                return null;
+                            }
+                            if (arr.length == 1) {
+                                return arr[0];
+                            }
+                            return String.join("\\", arr);
+                        }
+                        return obj != null ? obj.toString() : null;
+                    }
+                    );
 
-    public static String getString(final DicomObject o, final int tag) throws AttributeVRMismatchException {
-        final DicomElement de = o.get(tag);
+    public static String getString(final DicomObjectI doi, final int tag) throws AttributeVRMismatchException {
+        final DicomElementI de = doi.get(tag);
         if (null == de) {
             return null;
         }
-        final Converter converter = conversions.get(de.vr());
+        final Converter converter = conversions.get(doi.getAttributes().getVR(tag));
         if (null == converter) {
             // all other data types can be treated as simple strings, maybe with
             // multiple values separated by backslashes.  Join these.
             try {
-                return String.join("\\", de.getStrings(o.getSpecificCharacterSet(), false));
+                return String.join("\\", de.getStrings());
             } catch (UnsupportedOperationException e) {
-                throw new AttributeVRMismatchException(tag, de.vr());
+                throw new AttributeVRMismatchException(tag, de.getVRAsString());
             }
         } else {
-            return converter.convert(o, de);
+            return converter.convert(doi, de);
         }
     }
 
@@ -525,9 +584,9 @@ public class DicomUtils {
      *
      * @return combined Date object
      */
-    public static Date getDateTime(final DicomObject o, final int dateTag, final int timeTag) {
-        final Date date = o.getDate(dateTag);
-        final Date time = o.getDate(timeTag);
+    public static Date getDateTime(final DicomObjectI o, final int dateTag, final int timeTag) {
+        final Date date = o.getAttributes().getDate(dateTag);
+        final Date time = o.getAttributes().getDate(timeTag);
         if (null == date) {
             return time;
         } else if (null == time) {
@@ -561,6 +620,6 @@ public class DicomUtils {
     }
 
     private static final String               GZIP_SUFFIX                = ".gz";
-    private static final StopTagInputHandler  MAX_STOP_TAG_INPUT_HANDLER = new StopTagInputHandler(Tag.PixelData);
+//    private static final StopTagInputHandler  MAX_STOP_TAG_INPUT_HANDLER = new StopTagInputHandler(Tag.PixelData);
     private static final Map<Integer, String> DICOM_TAGS                 = new HashMap<>();
 }

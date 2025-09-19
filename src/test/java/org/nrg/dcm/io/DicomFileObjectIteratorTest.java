@@ -10,7 +10,7 @@
 package org.nrg.dcm.io;
 
 import com.google.common.collect.Sets;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;

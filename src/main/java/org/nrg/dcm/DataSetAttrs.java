@@ -12,7 +12,6 @@ import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
 import org.dcm4che3.data.Tag;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.util.Opener;
@@ -42,7 +41,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     public static <T> DataSetAttrs create(final T resource,
                                           final Collection<DicomAttributeIndex> tags,
                                           Opener<T> opener) throws IOException {
-        return new DataSetAttrs(DicomObjectFactory.newInstance(DicomUtils.read(opener.open(resource), Tag.PixelData - 1)), tags);
+        return new DataSetAttrs(DicomUtils.read(opener.open(resource), Tag.PixelData - 1), tags);
     }
 
     /*

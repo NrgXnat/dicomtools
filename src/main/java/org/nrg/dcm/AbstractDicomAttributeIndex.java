@@ -10,11 +10,11 @@ package org.nrg.dcm;
 
 import com.google.common.base.Joiner;
 import com.google.common.collect.Iterators;
-import org.dcm4che3.data.ElementDictionary;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicomtools.utilities.DicomUtils;
 
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -45,12 +45,12 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
     public static final String pathToString(final DicomObjectI context, final Integer[] path) {
         final StringBuilder sb = new StringBuilder();
         for (int i = 0; i < path.length - 1; i += 2) {
-            sb.append(getAttributeName(context, path[i]));
+            sb.append(DicomUtils.getAttributeName(context, path[i]));
             sb.append("[");
             sb.append(null == path[i + 1] ? "*" : path[i + 1]);
             sb.append("]:");
         }
-        sb.append(getAttributeName(context, path[path.length - 1]));
+        sb.append(DicomUtils.getAttributeName(context, path[path.length - 1]));
         return sb.toString();
     }
 
@@ -69,30 +69,7 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
     @Override
     public String getAttributeName(DicomObjectI doi) {
         final Integer[] path = getPath(doi);
-        return getAttributeName(doi, path[path.length - 1]);
-    }
-
-    public static String getAttributeName(DicomObjectI doi, int tag) {
-        ElementDictionary dict = ElementDictionary.getStandardElementDictionary();
-        org.dcm4che3.data.Attributes attrs = doi.getAttributes();
-        String name = dict.keywordOf(tag);
-        if (name != null && !name.isEmpty()) {
-            return name;
-        }
-
-        if (TagUtils.isPrivateTag(tag)) {
-            int creatorTag = TagUtils.creatorTagOf(tag);
-            String creatorID = attrs.getString(creatorTag);
-            if (creatorID != null) {
-                name = ElementDictionary.keywordOf(tag, creatorID);
-                if (name != null && !name.isEmpty()) {
-                    return name;
-                }
-                return String.format("PrivateTag_%08X_%s", tag, creatorID);
-            }
-            return String.format("PrivateTag_%08X", tag);
-        }
-        return String.format("Tag_%08X", tag);
+        return DicomUtils.getAttributeName(doi, path[path.length - 1]);
     }
 
     /* (non-Javadoc)
