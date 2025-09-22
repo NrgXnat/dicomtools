@@ -20,7 +20,6 @@ import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Ignore;
 import org.junit.Test;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -365,7 +364,6 @@ public class EnumeratedMetadataStoreTest {
     }
 
     @Test
-    @Ignore("Bug need to be fixed in MultipleDicomElement")
     public void testLongValueTruncation()
             throws IOException, SQLException, URISyntaxException, ConversionFailureException {
 

@@ -9,7 +9,6 @@
 
 package org.nrg.dcm;
 
-import org.dcm4che2.data.DicomObject;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
@@ -19,7 +18,7 @@ import org.dcm4che3.net.DataWriterAdapter;
 import org.dcm4che3.net.Device;
 import org.dcm4che3.net.DimseRSP;
 import org.dcm4che3.net.TransferCapability;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
+import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -111,18 +110,24 @@ public class DicomSender {
                         final String trustStoreURL, final String trustStorePass) throws IOException, GeneralSecurityException {
         // Note: dcm4che3 TLS configuration is different and handled through Connection objects
         // This would need to be implemented using Connection.setTlsProtocols() etc.
+//        final char[]   ksp        = null == keyStorePass ? null : keyStorePass.toCharArray();
+//        final KeyStore keyStore   = loadKeyStore(keyStoreURL, ksp);
+//        final char[]   tsp        = null == trustStorePass ? null : trustStorePass.toCharArray();
+//        final KeyStore trustStore = loadKeyStore(trustStoreURL, tsp);
+//        device.initTLS(keyStore, null == keyPass ? ksp : keyPass.toCharArray(), trustStore);
         throw new UnsupportedOperationException("TLS initialization needs to be updated for dcm4che3");
     }
 
     public void setSSLContext(final SSLContext context) {
+//        device.setSSLContext(context);
         // Note: dcm4che3 SSL context is set differently
         // This would need to be implemented through Connection objects
         throw new UnsupportedOperationException("SSL context setting needs to be updated for dcm4che3");
     }
 
-    public String send(DicomObject doj, String tsuid) {
+    public String send(DicomObjectI doj, String tsuid) {
         try {
-            return send(DicomObjectFactory.newInstance(doj).getAttributes(), tsuid);
+            return send(doj.getAttributes(), tsuid);
         } catch (IOException e) {
             throw new RuntimeException(e);
         } catch (CStoreException e) {
@@ -148,7 +153,7 @@ public class DicomSender {
         // TODO: select transfer syntax
         tsuid = selectTransferSyntax(tsuids, tsuid);
 
-        final CStoreRSPHandler rsph = new CStoreRSPHandler();
+        final CStoreRSPHandler rsph = new CStoreRSPHandler(assoc.nextMessageID());
 
         try {
             DimseRSP rsp = assoc.cstore(cuid, iuid, priority, new DataWriterAdapter(o), tsuid);
@@ -264,6 +269,7 @@ public class DicomSender {
     }
 
     private Association connect() throws IOException, InterruptedException {
+//        return localAE.connect(remoteAE, new NewThreadExecutor(THREAD_EXECUTOR_NAME));
         // Note: dcm4che3 connection API is significantly different
         // This would need to be implemented using Connection.connect()
         throw new UnsupportedOperationException("Connection implementation needs to be updated for dcm4che3");
