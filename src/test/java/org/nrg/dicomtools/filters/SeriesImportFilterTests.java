@@ -13,6 +13,7 @@ import com.google.common.collect.ImmutableMap;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.tuple.ImmutablePair;
 import org.apache.commons.lang3.tuple.Pair;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.VR;
 import org.junit.Test;
@@ -31,6 +32,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.AssertionsForInterfaceTypes.assertThat;
 import static org.dcm4che3.data.Tag.BurnedInAnnotation;
@@ -172,14 +174,11 @@ public class SeriesImportFilterTests {
         assertThat(retrievedWhitelistWithTagNamesRegexFilterTags).isNotNull().hasSize(1).containsExactly(Tag.BurnedInAnnotation);
         assertThat(retrievedBlacklistWithTagNamesRegexFilterTags).isNotNull().hasSize(2).containsExactly(Tag.ImageType, Tag.BurnedInAnnotation);
 
-        final List<DicomObjectI> shouldIncludes = buildDicomObjects(SHOULD_INCLUDES);
-        for (final DicomObjectI shouldInclude : shouldIncludes) {
-            assertTrue(retrievedModalityMapFilter.shouldIncludeDicomObject(shouldInclude));
-        }
-        final List<DicomObjectI> shouldNotIncludes = buildDicomObjects(SHOULD_NOT_INCLUDES);
-        for (final DicomObjectI shouldNotInclude : shouldNotIncludes) {
-            assertFalse(retrievedModalityMapFilter.shouldIncludeDicomObject(shouldNotInclude));
-        }
+        buildExamples(SHOULD_INCLUDES).forEach(shouldInclude ->
+                assertTrue(shouldInclude.toString(), retrievedModalityMapFilter.shouldIncludeDicomObject(shouldInclude)));
+
+        buildExamples(SHOULD_NOT_INCLUDES).forEach(shouldNotInclude ->
+                assertFalse(shouldNotInclude.toString(), retrievedModalityMapFilter.shouldIncludeDicomObject(shouldNotInclude)));
     }
 
     private List<DicomObjectI> buildDicomObjects(final ImmutableMap<String, List<ImmutableMap<Integer, ImmutablePair<VR, String>>>> dataSet) {
@@ -195,6 +194,17 @@ public class SeriesImportFilterTests {
             }
         }
         return dicomObjects;
+    }
+
+    private Stream<Attributes> buildExamples(final ImmutableMap<String, List<ImmutableMap<Integer, ImmutablePair<VR, String>>>> examples) {
+        return examples.values().stream()
+                .flatMap(maps ->
+                    maps.stream()
+                            .map(tagMap -> {
+                                final Attributes attributes = new Attributes();
+                                tagMap.forEach((tag, pair) -> attributes.setString(tag, pair.getLeft(), pair.getRight()));
+                                return attributes;
+                            }));
     }
 
     private static final ImmutableMap<String, List<ImmutableMap<Integer, ImmutablePair<VR, String>>>> SHOULD_INCLUDES     = ImmutableMap.of("MR", Arrays.asList(ImmutableMap.of(Modality, ImmutablePair.of(CS, "MR"),

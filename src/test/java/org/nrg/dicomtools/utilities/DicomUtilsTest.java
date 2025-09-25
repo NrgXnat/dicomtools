@@ -10,6 +10,7 @@
 package org.nrg.dicomtools.utilities;
 
 
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.UID;
 import org.dcm4che3.data.VR;
@@ -40,7 +41,7 @@ import static org.junit.Assert.fail;
 public class DicomUtilsTest extends TestFiles {
     private File        _sample;
     private File        _sampleGz;
-    private DicomObjectI _dicomObject;
+    private Attributes _dicomObject;
 
     @Before
     public void setUp() throws IOException {
@@ -71,11 +72,11 @@ public class DicomUtilsTest extends TestFiles {
 
     @Test(expected = IOException.class)
     public void testReadFile() throws IOException {
-        final DicomObjectI o = DicomUtils.read(_sample);
+        final Attributes o = DicomUtils.read(_sample);
         assertEquals(UID.MRImageStorage, o.getString(Tag.SOPClassUID));
         assertEquals("Hospital", o.getString(Tag.InstitutionName));
 
-        final DicomObjectI ogz = DicomUtils.read(_sampleGz);
+        final Attributes ogz = DicomUtils.read(_sampleGz);
         assertEquals(o, ogz);
 
         DicomUtils.read(new File("/no/such/file"));
@@ -85,7 +86,7 @@ public class DicomUtilsTest extends TestFiles {
     @Test
     @Ignore
     public void testReadFileInteger() throws IOException {
-        final DicomObjectI dicomObject = DicomUtils.read(_sample, Tag.Manufacturer);
+        final Attributes dicomObject = DicomUtils.read(_sample, Tag.Manufacturer);
         assertEquals("SIEMENS", dicomObject.getString(Tag.Manufacturer));
         assertNull(dicomObject.getString(Tag.InstitutionName));
     }
@@ -93,7 +94,7 @@ public class DicomUtilsTest extends TestFiles {
     @Test
     public void testReadFileURI() throws IOException {
         final URI         uri = _sample.toURI();
-        final DicomObjectI o   = DicomUtils.read(uri);
+        final Attributes  o   = DicomUtils.read(uri);
         assertEquals(UID.MRImageStorage, o.getString(Tag.SOPClassUID));
     }
 

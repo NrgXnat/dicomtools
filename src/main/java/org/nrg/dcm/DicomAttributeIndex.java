@@ -8,15 +8,11 @@
  */
 package org.nrg.dcm;
 
+import org.dcm4che3.data.Attributes;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomElementI;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 
-/**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
- */
 public interface DicomAttributeIndex {
-    String getAttributeName(DicomObjectI o);
+    String getAttributeName(Attributes o);
 
     /**
      * Returns the name of the column for the target attribute in the SQL database.
@@ -35,15 +31,13 @@ public interface DicomAttributeIndex {
      *
      * @return The tag path for the indicated object.
      */
-    Integer[] getPath(DicomObjectI context);
+    Integer[] getPath(Attributes context);
 
-    DicomElementI getElement(DicomObjectI o);
+    String getString(Attributes o) throws ConversionFailureException;
 
-    String getString(DicomObjectI o) throws ConversionFailureException;
+    String getString(Attributes o, String defaultValue) throws ConversionFailureException;
 
-    String getString(DicomObjectI o, String defaultValue) throws ConversionFailureException;
-
-    String[] getStrings(DicomObjectI o);
+    String[] getStrings(Attributes o);
 
     class Comparator implements java.util.Comparator<DicomAttributeIndex> {
         public int compare(final DicomAttributeIndex i0, final DicomAttributeIndex i1) {

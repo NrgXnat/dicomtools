@@ -13,6 +13,7 @@ import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -49,17 +50,20 @@ public class RegExBasedSeriesImportFilter extends AbstractSeriesImportFilter {
         super(createMap(contents, projectId, mode, enabled));
     }
 
-    @Override
+
     public String findModality(final DicomObjectI dicomObject) {
         return "";
     }
+
+    @Override
+    public String findModality(final Attributes attributes) { return ""; }
 
     @Override
     public String findModality(final Map<String, String> headers) {
         return "";
     }
 
-    @Override
+
     public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject) {
         // If this filter isn't enabled, then it should always return true because it's not filtering anything out.
         if (!isEnabled()) {
@@ -80,8 +84,18 @@ public class RegExBasedSeriesImportFilter extends AbstractSeriesImportFilter {
     }
 
     @Override
+    public boolean shouldIncludeDicomObject(final Attributes attributes) {
+        throw new UnsupportedOperationException("TODO");
+    }
+
+
     public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject, final String targetModality) {
         return shouldIncludeDicomObject(dicomObject);
+    }
+
+    @Override
+    public boolean shouldIncludeDicomObject(final Attributes attributes, final String targetModality) {
+        return shouldIncludeDicomObject(attributes);
     }
 
     @Override

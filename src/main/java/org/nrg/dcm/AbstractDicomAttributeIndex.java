@@ -8,17 +8,11 @@
  */
 package org.nrg.dcm;
 
-import com.google.common.base.Joiner;
-import com.google.common.collect.Iterators;
-import org.dcm4che3.util.TagUtils;
-import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomElementI;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.dcm4che3.data.Attributes;
+import org.dcm4che3.data.Sequence;
 import org.nrg.dicomtools.utilities.DicomUtils;
 
-import java.util.Iterator;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.*;
 
 
 /**
@@ -27,7 +21,7 @@ import java.util.Set;
 public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex {
     protected static final String[] EMPTY_STRING_ARRAY = new String[0];
 
-    private static final int compare(final Integer[] a0, final Integer[] a1) {
+    private static int compare(final Integer[] a0, final Integer[] a1) {
         for (int i = 0; i < a0.length && i < a1.length; i++) {
             if (a0[i] != a1[i]) {
                 if (null == a0[i]) {
@@ -42,7 +36,7 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
         return a0.length - a1.length;
     }
 
-    public static final String pathToString(final DicomObjectI context, final Integer[] path) {
+    public static String pathToString(final Attributes context, final Integer[] path) {
         final StringBuilder sb = new StringBuilder();
         for (int i = 0; i < path.length - 1; i += 2) {
             sb.append(DicomUtils.getAttributeName(context, path[i]));
@@ -54,10 +48,20 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
         return sb.toString();
     }
 
+/*
+   abstract protected DicomElementI getElement(DicomObjectI o);
+*/
     /* (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#compareTo(org.nrg.dcm.DicomAttributeIndex, org.dcm4che2.data.DicomObject)
      */
+    /*
     public final int compareTo(final DicomAttributeIndex other, final DicomObjectI context) {
+        return compare(getPath(context), other.getPath(context));
+    }
+
+     */
+
+    public final int compareTo(final DicomAttributeIndex other, final Attributes context) {
         return compare(getPath(context), other.getPath(context));
     }
 
@@ -67,22 +71,26 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
      */
 
     @Override
-    public String getAttributeName(DicomObjectI doi) {
-        final Integer[] path = getPath(doi);
-        return DicomUtils.getAttributeName(doi, path[path.length - 1]);
+    public String getAttributeName(final Attributes o) {
+        final Integer[] path = getPath(o);
+        return DicomUtils.getAttributeName(o, path[path.length - 1]);
     }
+
 
     /* (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#getString(org.dcm4che2.data.DicomObject)
      */
+    /*
     public final String getString(final DicomObjectI doi) throws ConversionFailureException {
         return getString(doi, null);
     }
+     */
 
     /*
      * (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#getString(org.dcm4che2.data.DicomObject, java.lang.String)
      */
+    /*
     public final String getString(final DicomObjectI o, final String defaultValue)
             throws ConversionFailureException {
         final DicomElementI de = getElement(o);
@@ -102,15 +110,58 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
             }
         }
     }
+     */
 
     /* (non-Javadoc)
      * @see org.nrg.dcm.DicomAttributeIndex#getStrings(org.dcm4che2.data.DicomObject)
      */
+    /*
     public final String[] getStrings(final DicomObjectI o) {
         final DicomElementI e = getElement(o);
         return null == e ? null : e.getStrings();
     }
 
+     */
+
+    private static List<Attributes> collectNestedContexts(
+            final Attributes dataset,
+            final Integer[] path,
+            final int starti,
+            final List<Attributes> contexts
+    ) {
+        if (null == dataset) {
+            return contexts;
+        }
+        final int last = path.length - 1;
+        if (last == starti) {   // down to value tag, return context if present
+            if (dataset.contains(path[starti])) {
+                contexts.add(dataset);
+            }
+            return contexts;
+        }
+        final int sqtag = path[starti];
+        final Sequence sq = dataset.getSequence(sqtag);
+        if (null == sq) {
+            return contexts;
+        }
+        final Integer index = path[starti+1];
+        if (null == index) {
+            sq.forEach(context ->
+                    collectNestedContexts(context, path, starti+2, contexts)
+            );
+        } else {
+            collectNestedContexts(sq.get(index), path, starti+2, contexts);
+        }
+        return contexts;
+    }
+
+    protected static List<Attributes> getNestedContexts(
+            final Attributes dataset,
+            final Integer[] path) {
+        return collectNestedContexts(dataset, path, 0, new ArrayList<>());
+    }
+
+    /*
     protected static Set<DicomElementI> getElements(
             final DicomObjectI o,
             final Integer[] path,
@@ -157,4 +208,5 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
             return e0;
         }
     }
+     */
 }

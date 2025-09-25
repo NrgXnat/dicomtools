@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
@@ -75,9 +76,13 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
         super.setMode(SeriesImportFilterMode.ModalityMap);
     }
 
-    @Override
     public String findModality(final DicomObjectI dicomObject) {
         return findModality(convertDicomObjectToMap(dicomObject));
+    }
+
+    @Override
+    public String findModality(final Attributes attributes) {
+        return findModality(convertAttributesToMap(attributes));
     }
 
     @Override
@@ -98,14 +103,23 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
         return _modalityMap.getOrDefault(KEY_DEFAULT_MODALITY, DEFAULT_MODALITY);
     }
 
-    @Override
     public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject) {
         return shouldIncludeDicomObject(convertDicomObjectToMap(dicomObject), null);
     }
 
     @Override
+    public boolean shouldIncludeDicomObject(final Attributes attributes) {
+        return shouldIncludeDicomObject(convertAttributesToMap(attributes), null);
+    }
+
+
     public boolean shouldIncludeDicomObject(final DicomObjectI dicomObject, final String targetModality) {
         return shouldIncludeDicomObject(convertDicomObjectToMap(dicomObject), targetModality);
+    }
+
+    @Override
+    public boolean shouldIncludeDicomObject(final Attributes attributes, final String targetModality) {
+        return shouldIncludeDicomObject(convertAttributesToMap(attributes), targetModality);
     }
 
     @Override
@@ -125,6 +139,7 @@ public class ModalityMapSeriesImportFilter extends AbstractSeriesImportFilter {
         final String modality = StringUtils.isBlank(targetModality) ? getModality() : targetModality;
         if (StringUtils.isNotBlank(modality)) {
             final String script = _modalityMap.get(modality);
+            System.out.println("### checking target modality " + targetModality + " against " + headers + " using " + script);
             return evaluate(script, getScriptParameters(script), headers);
         } else {
             // If there is no specified modality, then assume it matches.

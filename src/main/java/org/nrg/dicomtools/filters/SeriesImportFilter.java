@@ -10,6 +10,7 @@
 package org.nrg.dicomtools.filters;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
@@ -92,7 +93,7 @@ public interface SeriesImportFilter {
      *
      * @return The modality key corresponding to the matching expression.
      */
-    String findModality(DicomObjectI dicomObject);
+    String findModality(Attributes attributes);
 
     /**
      * Evaluates the incoming headers and returns the first modality that matches the corresponding expression. This is
@@ -113,7 +114,7 @@ public interface SeriesImportFilter {
      *
      * @return <b>true</b> if the DICOM object matches the expression parameters, <b>false</b> otherwise.
      */
-    boolean shouldIncludeDicomObject(DicomObjectI dicomObject);
+    boolean shouldIncludeDicomObject(Attributes attributes);
 
     /**
      * Evaluates the expression associated with the target modality parameter to see if an object with the incoming headers
@@ -125,7 +126,7 @@ public interface SeriesImportFilter {
      *
      * @return <b>true</b> if the DICOM object matches the expression parameters, <b>false</b> otherwise.
      */
-    boolean shouldIncludeDicomObject(DicomObjectI dicomObject, String targetModality);
+    boolean shouldIncludeDicomObject(Attributes dicomObject, String targetModality);
 
     /**
      * Evaluates the expression associated with the {@link #getModality() specified modality} to see if an object with the

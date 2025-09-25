@@ -19,13 +19,13 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
+
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.StringUtils;
 import org.hsqldb.jdbc.JDBCDataSource;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.exceptions.MizerException;
-import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomDirReader;
 import org.nrg.dicomtools.utilities.DicomUtils;
@@ -64,10 +64,10 @@ import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import static org.nrg.dcm.Attributes.SOPClassUID;
-import static org.nrg.dcm.Attributes.SeriesInstanceUID;
-import static org.nrg.dcm.Attributes.StudyInstanceUID;
-import static org.nrg.dcm.Attributes.TransferSyntaxUID;
+import static org.nrg.dcm.NamedAttributes.SOPClassUID;
+import static org.nrg.dcm.NamedAttributes.SeriesInstanceUID;
+import static org.nrg.dcm.NamedAttributes.StudyInstanceUID;
+import static org.nrg.dcm.NamedAttributes.TransferSyntaxUID;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
@@ -82,13 +82,13 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * @author aditya
      */
     private class FileOp {
-        final Function<DicomObjectI, DicomObjectI> dicomOp;
+        final Function<Attributes, Attributes> dicomOp;
 
         FileOp() {
             this.dicomOp = null;
         }
 
-        FileOp(final Function<DicomObjectI, DicomObjectI> dicomOp) {
+        FileOp(final Function<Attributes, Attributes> dicomOp) {
             this.dicomOp = dicomOp;
         }
 
@@ -137,11 +137,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 add(statement, resource, addCols);
             } else {
                 try (final InputStream in = uriOpener.open(resource)) {
-                    final DicomObjectI o = this.dicomOp.apply(DicomObjectFactory.newInstance(in));
+                    final Attributes o = this.dicomOp.apply(DicomUtils.read(in));
                     add(resource, o, addCols);
-                } catch (RuntimeException | MizerException e) {
+                } catch (RuntimeException e) {  // FIXME: this is dodgy
                     final Throwable cause = e.getCause();
-                    if (null != cause && cause instanceof SQLException) {
+                    if (cause instanceof SQLException) {
                         throw (SQLException) cause;
                     } else {
                         throw new IOException(e);
@@ -365,7 +365,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         findResources(resources.iterator(), new FileOp(), new NullProgressUpdater());
     }
 
-    public void add(Iterable<URI> resources, Function<DicomObjectI, DicomObjectI> fn)
+    public void add(Iterable<URI> resources, Function<Attributes, Attributes> fn)
             throws IOException, SQLException {
         findResources(resources.iterator(), new FileOp(fn), new NullProgressUpdater());
     }
@@ -423,6 +423,10 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         add(statement, resource, DataSetAttrs.create(resource, columns.keySet(), uriOpener), addCols);
     }
 
+    public void add(final URI resource, final Attributes attributes) throws IOException, SQLException {
+        add(resource, attributes, null);
+    }
+
     /*
      * (non-Javadoc)
      * @see org.nrg.dcm.DicomMetadataStore#add(java.io.File, org.dcm4che2.data.DicomObject)
@@ -435,10 +439,15 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * (non-Javadoc)
      * @see org.nrg.dcm.DicomMetadataStore#add(java.io.File, org.dcm4che2.data.DicomObject, java.util.Map)
      */
+    @Deprecated
     public void add(final URI resource, final DicomObjectI o, final Map<String, String> addCols) throws IOException, SQLException {
+        add(resource, o.getAttributes(), addCols);
+    }
+
+    public void add(final URI resource, final Attributes attributes, final Map<String, String> addCols) throws IOException, SQLException {
         try (final Connection connection = dataSource.getConnection();
              final Statement statement = connection.createStatement()) {
-            add(statement, resource, new DataSetAttrs(o, columns.keySet()), addCols);
+            add(statement, resource, new DataSetAttrs(attributes, columns.keySet()), addCols);
         }
     }
 
@@ -1052,11 +1061,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * Walks the entries of a DICOMDIR file set to extract the image file information.
      */
     private synchronized Collection<File> readFileSetRecords(final File dir, final DicomDirReader dcd,
-                                                             final org.dcm4che3.data.Attributes fsRecord)
+                                                             final Attributes fsRecord)
             throws IOException {
         final List<File> files = Lists.newArrayList();
 
-        for (org.dcm4che3.data.Attributes r = fsRecord; r != null; r = dcd.findNextSiblingRecord(r)) {
+        for (Attributes r = fsRecord; r != null; r = dcd.findNextSiblingRecord(r)) {
             try {
                 if (r.contains(Tag.ReferencedFileID)) {
                     // dcm4che breaks fields on the same character used as pathname separator ('\')
@@ -1071,7 +1080,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                     }
                 }
 
-                final org.dcm4che3.data.Attributes child = dcd.findFirstChildRecord(r);
+                final Attributes child = dcd.findFirstChildRecord(r);
                 if (child != null) {
                     files.addAll(readFileSetRecords(dir, dcd, child));
                 }

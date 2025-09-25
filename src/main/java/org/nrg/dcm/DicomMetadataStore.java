@@ -10,9 +10,9 @@ package org.nrg.dcm;
 
 import com.google.common.base.Function;
 import com.google.common.collect.SetMultimap;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.net.TransferCapability;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.progress.ProgressMonitorI;
 
 import java.io.Closeable;
@@ -28,13 +28,13 @@ import java.util.Set;
  *
  */
 public interface DicomMetadataStore extends Closeable {
-    void add(URI resource, DicomObjectI o, Map<String,String> addCols) throws IOException,SQLException;
-    void add(URI resource, DicomObjectI o) throws IOException,SQLException;
+    void add(URI resource, Attributes o, Map<String,String> addCols) throws IOException,SQLException;
+    void add(URI resource, Attributes o) throws IOException,SQLException;
     void add(Iterable<URI> resources, Map<String,String> addCols, ProgressMonitorI pm) throws IOException,SQLException;
     void add(Iterable<URI> resources, ProgressMonitorI pm) throws IOException,SQLException;
     void add(Iterable<URI> resources, Map<String,String> addCols) throws IOException,SQLException;
     void add(Iterable<URI> resources) throws IOException,SQLException;
-    void add(Iterable<URI> resources, Function<DicomObjectI,DicomObjectI> fn) throws IOException, SQLException;
+    void add(Iterable<URI> resources, Function<Attributes,Attributes> fn) throws IOException, SQLException;
 
     Set<URI> getResources() throws SQLException;
     Set<URI> getResourcesForValues(Map<?,String> values, Map<DicomAttributeIndex,ConversionFailureException> failed)
