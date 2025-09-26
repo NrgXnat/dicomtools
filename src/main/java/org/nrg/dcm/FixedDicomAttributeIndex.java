@@ -11,12 +11,15 @@ package org.nrg.dcm;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.ItemPointer;
 import org.dcm4che3.util.TagUtils;
-import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicomtools.utilities.DicomUtils;
 
 import java.util.Arrays;
+import java.util.Optional;
 import java.util.StringJoiner;
 
+/**
+ * Index for a simple attribute that always gets its value from the same location.
+ */
 public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex implements DicomAttributeIndex {
     private final int[] path;
     private final ItemPointer[] itemPointer;
@@ -24,10 +27,8 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
     private final String column;
 
     public FixedDicomAttributeIndex(final String columnName, final int... tagPath) {
-        if (0 == tagPath.length) {
-            throw new IllegalArgumentException("must provide at least one tag");
-        } else if (tagPath.length % 2 != 1) {
-            throw new IllegalArgumentException("tag path must have odd number of components");
+        if (tagPath.length % 2 != 1) {
+            throw new IllegalArgumentException(columnName + ": tag path must have odd number of components");
         }
         path = new int[tagPath.length];
         System.arraycopy(tagPath, 0, path, 0, tagPath.length);
@@ -54,9 +55,10 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
         return sb.toString();
     }
 
-    /* (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getColumnName()
+    /**
+     * ${@inheritDoc}
      */
+    @Override
     public String getColumnName() {
         return column;
     }
@@ -73,29 +75,48 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
         return getPath();
     }
 
-    private Attributes getContainingDataset(final Attributes dataset) {
-        return itemPointer.length > 0 ? dataset.getNestedDataset(itemPointer) : dataset;
+    /**
+     * ${@inheritDoc}
+     */
+    private Optional<Attributes> containingDataset(final Attributes root) {
+        return itemPointer.length > 0 ? Optional.ofNullable(root.getNestedDataset(itemPointer)) : Optional.of(root);
     }
 
+    /**
+     * ${@inheritDoc}
+     */
     @Override
-    public String getString(final Attributes o) throws ConversionFailureException {
-        return DicomUtils.combineValues(getContainingDataset(o).getStrings(lastTag));
+    public String getString(final Attributes attributes) {
+        return containingDataset(attributes)
+                .flatMap(attrs -> Optional.ofNullable(attrs.getStrings(lastTag)))
+                .map(DicomUtils::combineValues)
+                .orElse(null);
     }
 
+    /**
+     * ${@inheritDoc}
+     */
     @Override
-    public String getString(Attributes o, String defaultValue) throws ConversionFailureException {
-        final String[] values = getContainingDataset(o).getStrings(lastTag);
-        return null == values || 0 == values.length ? defaultValue : DicomUtils.combineValues(values);
+    public String getString(final Attributes attributes, String defaultValue) {
+        return containingDataset(attributes)
+                .flatMap(attrs -> Optional.ofNullable(attrs.getStrings(lastTag)))
+                .filter(values -> values.length > 0)
+                .map(DicomUtils::combineValues)
+                .orElse(defaultValue);
     }
 
+    /**
+     * ${@inheritDoc}
+     */
     @Override
-    public String[] getStrings(final Attributes o) {
-       return getContainingDataset(o).getStrings(lastTag);
+    public String[] getStrings(final Attributes attributes) {
+       return containingDataset(attributes)
+               .map(attrs -> attrs.getStrings(lastTag))
+               .orElse(null);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Object#toString()
+    /**
+     * ${@inheritDoc}
      */
     @Override
     public String toString() {
@@ -104,41 +125,20 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
                 .toString();
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Object#hashCode()
+    /**
+     * ${@inheritDoc}
      */
     @Override
     public int hashCode() {
         return Arrays.hashCode(path);
     }
 
-    /*
-     * (non-Javadoc)
-     * @see java.lang.Object#equals(java.lang.Object)
+    /**
+     * ${@inheritDoc}
      */
     @Override
     public boolean equals(final Object o) {
         return o instanceof FixedDicomAttributeIndex &&
                 Arrays.equals(path, ((FixedDicomAttributeIndex) o).path);
-    }
-
-
-    @Deprecated
-    public static DicomAttributeIndex[] makeIndices(int... tags) {
-        final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
-        for (int i = 0; i < tags.length; i++) {
-            indices[i] = new FixedDicomAttributeIndex(tags[i]);
-        }
-        return indices;
-    }
-
-    @Deprecated
-    public static DicomAttributeIndex[] makeIndices(Integer... tags) {
-        final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
-        for (int i = 0; i < tags.length; i++) {
-            indices[i] = new FixedDicomAttributeIndex(tags[i]);
-        }
-        return indices;
     }
 }

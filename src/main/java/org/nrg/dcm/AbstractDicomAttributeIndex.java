@@ -10,14 +10,11 @@ package org.nrg.dcm;
 
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Sequence;
+import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicomtools.utilities.DicomUtils;
 
 import java.util.*;
 
-
-/**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
- */
 public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex {
     protected static final String[] EMPTY_STRING_ARRAY = new String[0];
 
@@ -48,80 +45,35 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
         return sb.toString();
     }
 
-/*
-   abstract protected DicomElementI getElement(DicomObjectI o);
-*/
-    /* (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#compareTo(org.nrg.dcm.DicomAttributeIndex, org.dcm4che2.data.DicomObject)
-     */
-    /*
-    public final int compareTo(final DicomAttributeIndex other, final DicomObjectI context) {
-        return compare(getPath(context), other.getPath(context));
-    }
-
-     */
-
     public final int compareTo(final DicomAttributeIndex other, final Attributes context) {
         return compare(getPath(context), other.getPath(context));
     }
 
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getAttributeName(org.dcm4che2.data.DicomObject)
+    /**
+     * {@inheritDoc}
      */
-
     @Override
-    public String getAttributeName(final Attributes o) {
-        final Integer[] path = getPath(o);
-        return DicomUtils.getAttributeName(o, path[path.length - 1]);
+    public String getAttributeName(final Attributes attributes) {
+        final Integer[] path = getPath(attributes);
+        return DicomUtils.getAttributeName(attributes, path[path.length - 1]);
     }
 
-
-    /* (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getString(org.dcm4che2.data.DicomObject)
+    /**
+     * {@inheritDoc}
      */
-    /*
-    public final String getString(final DicomObjectI doi) throws ConversionFailureException {
-        return getString(doi, null);
-    }
-     */
-
-    /*
-     * (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getString(org.dcm4che2.data.DicomObject, java.lang.String)
-     */
-    /*
-    public final String getString(final DicomObjectI o, final String defaultValue)
-            throws ConversionFailureException {
-        final DicomElementI de = getElement(o);
-        if (null == de) {
-            return defaultValue;
-        } else {
-            try {
-                return Joiner.on('\\').join(de.getStrings());
-            } catch (UnsupportedOperationException | IllegalArgumentException e) {
-                Object val = "[cannot read bytes]";
-                try {
-                    val = de.getBytes();
-                } catch (UnsupportedOperationException ignored) {
-                }
-                throw new ConversionFailureException(this, val,
-                        "conversion failed for " + TagUtils.toString(de.tag()) + " VR " + de.getVR(), e);
-            }
-        }
-    }
-     */
-
-    /* (non-Javadoc)
-     * @see org.nrg.dcm.DicomAttributeIndex#getStrings(org.dcm4che2.data.DicomObject)
-     */
-    /*
-    public final String[] getStrings(final DicomObjectI o) {
-        final DicomElementI e = getElement(o);
-        return null == e ? null : e.getStrings();
+    @Override
+    public String getString(final Attributes attributes) throws ConversionFailureException {
+        return DicomUtils.combineValues(getStrings(attributes));
     }
 
+    /**
+     * {@inheritDoc}
      */
+    @Override
+    public String getString(final Attributes attributes, final String defaultValue) throws ConversionFailureException {
+        final String[] vs = getStrings(attributes);
+        return vs.length > 0 ? DicomUtils.combineValues(getStrings(attributes)) : defaultValue;
+    }
 
     private static List<Attributes> collectNestedContexts(
             final Attributes dataset,
@@ -155,58 +107,21 @@ public abstract class AbstractDicomAttributeIndex implements DicomAttributeIndex
         return contexts;
     }
 
+    /**
+     * Retrieve all Attributes objects in which the final value tag of the given path can be
+     * evaluated.
+     * If path is a single tag, or a fully resolved tag:index:tag:index:tag sequence,
+     * then this will return at most one Attributes object--and maybe zero, if that last value
+     * tag is not present. If path includes index wildcards, than this could return multiple
+     * Attribute objects, one for every matching path to the final value tag.
+     * @param dataset root attribute to start resolving path
+     * @param path path [tag:index]:tag to value attributes, possibly including null index
+     *             values that act as wildcards
+     * @return Attributes where the final value tag can be evaluated
+     */
     protected static List<Attributes> getNestedContexts(
             final Attributes dataset,
             final Integer[] path) {
         return collectNestedContexts(dataset, path, 0, new ArrayList<>());
     }
-
-    /*
-    protected static Set<DicomElementI> getElements(
-            final DicomObjectI o,
-            final Integer[] path,
-            final int starti,
-            final Set<DicomElementI> des) {
-        final int last = path.length - 1;
-        if (last == starti) {
-            final DicomElementI de = o.get(path[starti]);
-            if (null != de) {
-                des.add(de);
-            }
-        } else {
-            DicomObjectI subo = o;
-            for (int i = starti; i < last && null != subo; i += 2) {
-                final DicomElementI e = subo.get(path[i]);
-                if (null == e) {
-                    break;
-                }
-                final Integer subi = path[i + 1];
-                if (null == subi) {
-                    final int substarti = i + 2;
-                    for (int ei = 0; ei < e.countItems(); ei++) {
-                        getElements(e.getDicomObject(ei), path, substarti, des);
-                    }
-                    break;
-                } else {
-                    subo = e.getDicomObject(subi);
-                }
-            }
-        }
-        return des;
-    }
-
-    protected static final DicomElementI getElement(final DicomObjectI doi, final Integer[] path) {
-        final Set<DicomElementI> es = getElements(doi, path, 0, new LinkedHashSet<>());
-        final Iterator<DicomElementI> esi = es.iterator();
-        if (!esi.hasNext()) {
-            return null;
-        }
-        final DicomElementI e0 = esi.next();
-        if (esi.hasNext()) {
-            return new MultipleDicomElement(doi, e0, Iterators.toArray(esi, DicomElementI.class));
-        } else {
-            return e0;
-        }
-    }
-     */
 }

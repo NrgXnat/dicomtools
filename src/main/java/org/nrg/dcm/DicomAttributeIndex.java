@@ -12,7 +12,7 @@ import org.dcm4che3.data.Attributes;
 import org.nrg.attr.ConversionFailureException;
 
 public interface DicomAttributeIndex {
-    String getAttributeName(Attributes o);
+    String getAttributeName(Attributes attributes);
 
     /**
      * Returns the name of the column for the target attribute in the SQL database.
@@ -33,11 +33,31 @@ public interface DicomAttributeIndex {
      */
     Integer[] getPath(Attributes context);
 
-    String getString(Attributes o) throws ConversionFailureException;
+    /**
+     * Returns the value of the target attributes in the provided dataset.
+     * @param attributes DICOM dataset
+     * @return value of the provided attribute: joined by \\ if multiple values, null if undefined
+     * @throws ConversionFailureException
+     * Note: no instances actually throw this ConversionFailureException? may be deprecated
+     */
+    String getString(Attributes attributes) throws ConversionFailureException;
 
-    String getString(Attributes o, String defaultValue) throws ConversionFailureException;
+    /**
+     * Returns the value of the target attributes in the provided dataset.
+     * @param attributes DICOM dataset
+     * @return value of the provided attribute: joined by \\ if multiple values, provided default if undefined
+     * @throws ConversionFailureException
+     * Note: no instances actually throw this ConversionFailureException? may be deprecated
+     */
+    String getString(Attributes attributes, String defaultValue) throws ConversionFailureException;
 
-    String[] getStrings(Attributes o);
+    /**
+     * Get all values for this attributes on this dataset.
+     * @param attributes dataset from which the attribute is to be extracted
+     * @return zero or more values, or null if the attribute can't be evaluated on this dataset
+     */
+    String[] getStrings(Attributes attributes);
+
 
     class Comparator implements java.util.Comparator<DicomAttributeIndex> {
         public int compare(final DicomAttributeIndex i0, final DicomAttributeIndex i1) {

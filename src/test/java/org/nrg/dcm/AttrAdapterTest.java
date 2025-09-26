@@ -45,7 +45,7 @@ public class AttrAdapterTest {
         fs.add(Collections.singleton(resource.toURI()));
     }
 
-        @Test
+    @Test
     public final void testAttrAdapter() {
         AttrAdapter aa = new AttrAdapter(fs);
         assertNotNull(aa);
