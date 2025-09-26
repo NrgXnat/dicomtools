@@ -19,8 +19,6 @@ import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
-import org.dcm4che2.data.DicomObject;
-import org.dcm4che2.media.DicomDirReader;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.StringUtils;
@@ -29,6 +27,7 @@ import org.nrg.attr.ConversionFailureException;
 import org.nrg.dicom.mizer.exceptions.MizerException;
 import org.nrg.dicom.mizer.objects.DicomObjectFactory;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicomtools.utilities.DicomDirReader;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.progress.NullProgressUpdater;
 import org.nrg.progress.ProgressMonitorI;
@@ -1053,11 +1052,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
      * Walks the entries of a DICOMDIR file set to extract the image file information.
      */
     private synchronized Collection<File> readFileSetRecords(final File dir, final DicomDirReader dcd,
-                                                             final DicomObject fsRecord)
+                                                             final org.dcm4che3.data.Attributes fsRecord)
             throws IOException {
         final List<File> files = Lists.newArrayList();
 
-        for (DicomObject r = fsRecord; r != null; r = dcd.findNextSiblingRecord(r)) {
+        for (org.dcm4che3.data.Attributes r = fsRecord; r != null; r = dcd.findNextSiblingRecord(r)) {
             try {
                 if (r.contains(Tag.ReferencedFileID)) {
                     // dcm4che breaks fields on the same character used as pathname separator ('\')
@@ -1072,7 +1071,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                     }
                 }
 
-                final DicomObject child = dcd.findFirstChildRecord(r);
+                final org.dcm4che3.data.Attributes child = dcd.findFirstChildRecord(r);
                 if (child != null) {
                     files.addAll(readFileSetRecords(dir, dcd, child));
                 }

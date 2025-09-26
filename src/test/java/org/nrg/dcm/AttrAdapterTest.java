@@ -11,7 +11,7 @@ package org.nrg.dcm;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Collections2;
 import com.google.common.collect.Maps;
-import org.dcm4che2.data.Tag;
+import org.dcm4che3.data.Tag;
 import org.junit.Before;
 import org.junit.Test;
 import org.nrg.attr.*;
