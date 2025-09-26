@@ -327,9 +327,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         columns.put(StudyInstanceUID, StudyInstanceUID);
         columns.put(SeriesInstanceUID, SeriesInstanceUID);
 
-        for (final DicomAttributeIndex i : indices) {
-            columns.put(i, i);
-        }
+        indices.forEach(i -> columns.put(i, i));
 
         final StringBuilder createTable = new StringBuilder("CREATE TABLE ");
         createTable.append(tableName);
@@ -339,6 +337,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 createTable.append(", ").append(columnName).append(" VARCHAR(").append(COLUMN_SIZE).append(")");
             }
         }
+
         for (final DicomAttributeIndex i : columns.keySet()) {
             createTable.append(", ").append(i.getColumnName()).append(" VARCHAR(").append(COLUMN_SIZE).append(")");
         }

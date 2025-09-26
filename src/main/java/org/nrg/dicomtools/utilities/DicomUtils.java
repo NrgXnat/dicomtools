@@ -9,7 +9,6 @@
 
 package org.nrg.dicomtools.utilities;
 
-import com.google.common.collect.ImmutableMap;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -19,7 +18,6 @@ import org.dcm4che3.net.TransferCapability;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dcm.DicomAttributeIndex;
 import org.nrg.dcm.RequiredAttributeUnsetException;
-import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import org.nrg.framework.exceptions.NrgRuntimeException;
@@ -266,77 +264,9 @@ public class DicomUtils {
     public static String getTransferSyntaxUID(final Attributes attributes) {
         return attributes.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
     }
-//
-//    /**
-//     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. In
-//     * comparison to the {@link #getStopTagInputHandler(int)} version, this method truncates any part of the long value
-//     * <i>above</i> the value of 2 bytes (0xFFFFFFFF).
-//     *
-//     * @param stopTag The last tag to be processed.
-//     *
-//     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
-//     */
-//    public static StopTagInputHandler getStopTagInputHandler(final long stopTag) {
-//        // Scanning Sequence is the largest internally required tag:
-//        // > SOP Class UID and all of File metainformation Header
-//        final long truncated = 0xffffffffL & stopTag;
-//        if (0xffffffffL == truncated) {
-//            return null;
-//        }
-//        return getStopTagInputHandler((int) truncated);
-//    }
-//
-//    /**
-//     * Returns a stop-tag input handler with the stop tag set to the value for the submitted parameter plus one. The
-//     * maximum stop-tag value is {@link Tag#ScanningSequence}. If you need to anonymize tag values above this, you
-//     * should call {@link #getMaxStopTagInputHandler()} or create the {@link StopTagInputHandler} directly.
-//     *
-//     * @param stopTag The last tag to be processed.
-//     *
-//     * @return A stop-tag input handler that indicates that the DICOM tags should processed up to the submitted tag.
-//     */
-//    public static StopTagInputHandler getStopTagInputHandler(final int stopTag) {
-//        return (stopTag > Tag.PixelData) ? MAX_STOP_TAG_INPUT_HANDLER : stopTag > 0 ? new StopTagInputHandler(stopTag + 1) : null;
-//    }
-//
-//    /**
-//     * Returns the maximum useful stop-tag input handler, which processes all DICOM tags up to the pixel data.
-//     *
-//     * @return The maximum useful stop-tag input handler.
-//     */
-//    public static StopTagInputHandler getMaxStopTagInputHandler() {
-//        return MAX_STOP_TAG_INPUT_HANDLER;
-//    }
 
     /**
-     * Reads a new DicomObject from the given InputStream
-     *
-     * @param in      InputStream from which the object will be read
-     * @param handler determines whether next DICOM element should be read
-     *
-     * @return new DicomObject
-     *
-     * @throws IOException When an error occurs reading or writing data.
-     */
-//    public static DicomObjectI read(final InputStream in, final int stopTag) throws IOException {
-//        DicomObjectI doi = DicomObjectFactory.newInstance(in);
-//        try (final DicomInputStream din = new DicomInputStream(new BufferedInputStream(in))) {
-//            if (null != handler) {
-//                din.setHandler(handler);
-//            }
-//            final DicomObject o = din.readDicomObject();
-//            if (o.contains(Tag.SOPClassUID)) {
-//                return o;
-//            } else {
-//                throw new IOException("no SOP class UID in prospective DICOM object");
-//            }
-//        } catch (Throwable t) {
-//            throw new IOException("unable to read as DICOM", t);
-//        }
-//    }
-
-    /**
-     * Reads a new DicomObject from the given InputStream
+     * Reads a new DicomObject, including File Metainformation Header, from the given InputStream
      *
      * @param in     InputStream from which the object will be read
      * @param maxTag last DICOM attribute to be included in the object
@@ -346,9 +276,15 @@ public class DicomUtils {
      * @throws IOException When an error occurs reading or writing data.
      */
     public static Attributes read(final InputStream in, final int maxTag) throws IOException {
-        final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
-        try (final DicomInputStream din = new DicomInputStream(buffered)) {
-            return din.readDataset(maxTag - 1);
+        try (final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
+             final DicomInputStream din = new DicomInputStream(buffered)) {
+            din.setIncludeBulkData(DicomInputStream.IncludeBulkData.NO);
+            final Attributes fmi = din.readFileMetaInformation();
+            final Attributes dataset = din.readDataset(maxTag + 1);
+            if (fmi != null) {
+                dataset.addAll(fmi);
+            }
+            return dataset;
         }
     }
 
@@ -362,9 +298,15 @@ public class DicomUtils {
      * @throws IOException When an error occurs reading or writing data.
      */
     public static Attributes read(final InputStream in) throws IOException {
-        final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
-        try (final DicomInputStream din = new DicomInputStream(buffered)) {
-            return din.readDataset();
+        try (final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
+             final DicomInputStream din = new DicomInputStream(buffered)) {
+            din.setIncludeBulkData(DicomInputStream.IncludeBulkData.NO);
+            final Attributes fmi = din.readFileMetaInformation();
+            final Attributes dataset = din.readDataset();
+            if (fmi != null) {
+                dataset.addAll(fmi);
+            }
+            return dataset;
         }
     }
 
