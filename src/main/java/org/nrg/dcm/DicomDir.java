@@ -96,7 +96,7 @@ public class DicomDir {
         try (DicomInputStream in = new DicomInputStream(f)) {
             in.setIncludeBulkData(DicomInputStream.IncludeBulkData.NO);
             Attributes fmi = in.getFileMetaInformation(); // 可能为 null
-            Attributes ds  = in.readDataset(-1, Tag.PixelData);
+            final Attributes ds  = in.readDatasetUntilPixelData();
 
             if (fmi == null) {
                 fmi = new Attributes();
