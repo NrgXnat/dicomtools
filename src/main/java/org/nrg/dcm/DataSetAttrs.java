@@ -10,9 +10,9 @@ package org.nrg.dcm;
 
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Sets;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.nrg.attr.ConversionFailureException;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.util.Opener;
 
@@ -29,11 +29,11 @@ import java.util.SortedSet;
  */
 public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     private static final Comparator<DicomAttributeIndex> comparator = new DicomAttributeIndex.Comparator();
-    private final DicomObjectI doi;
+    private final Attributes attributes;
     private final SortedSet<DicomAttributeIndex> tagSet;
 
-    DataSetAttrs(final DicomObjectI o, final Collection<DicomAttributeIndex> indices) {
-        this.doi = o;
+    DataSetAttrs(final Attributes attributes, final Collection<DicomAttributeIndex> indices) {
+        this.attributes = attributes;
         this.tagSet = Sets.newTreeSet(comparator);
         tagSet.addAll(indices);
     }
@@ -50,7 +50,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
      */
     public String toString() {
         return super.toString() + Iterables.transform(tagSet,
-                dai -> dai.getAttributeName(doi));
+                dai -> dai.getAttributeName(attributes));
     }
 
     /**
@@ -64,7 +64,7 @@ public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
      * @throws ConversionFailureException If the value of the attribute can't be converted.
      */
     public String get(final DicomAttributeIndex index) throws ConversionFailureException {
-        return index.getString(doi);
+        return index.getString(attributes);
     }
 
     /*

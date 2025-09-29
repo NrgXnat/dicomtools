@@ -13,6 +13,7 @@ import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.util.TagUtils;
 import org.nrg.dicom.mizer.objects.DicomElementI;
@@ -63,6 +64,22 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
 
     public static List<String> parsePersistedFilters(final String list) {
         return Arrays.stream(list.split((list.contains("\\n") ? "\\\\n" : "\\n"), -1)).map(String::trim).collect(Collectors.toList());
+    }
+
+    public static Map<String, String> convertAttributesToMap(final Attributes attributes) {
+        final Map<String, String> values = new HashMap<>();
+        for (final String tagName : DICOM_TAG_NAMES) {
+            final int tag = TagUtils.forName(tagName);
+            if (null == attributes.getSequence(tag)) {
+                final String value = attributes.getString(tag);
+                if (null != value && !value.isEmpty()) {
+                    values.put(tagName, value);
+                }
+            } else {
+                log.info("The specified DICOM header {} specifies a sequence or embedded DICOM object, which isn't currently supported.", tagName);
+            }
+        }
+        return values;
     }
 
     // TODO: Eventually this can be replaced with a lambda that tells the target methods how to get tags from maps and DicomObjects.

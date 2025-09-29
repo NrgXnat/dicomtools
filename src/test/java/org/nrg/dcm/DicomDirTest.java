@@ -9,12 +9,13 @@
 
 package org.nrg.dcm;
 
+import org.dcm4che3.data.Tag;
+import org.dcm4che3.data.UID;
+import org.dcm4che3.data.Attributes;
 import org.dcm4che3.io.DicomOutputStream;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
-import org.nrg.dicom.mizer.exceptions.MizerException;
-import org.nrg.dicom.mizer.objects.DicomObjectI;
 import org.nrg.dicomtools.utilities.DicomUtils;
 
 import java.io.File;
@@ -31,11 +32,10 @@ public class DicomDirTest extends TestFiles {
         _sampleHeaderless = File.createTempFile("sample_headerless", ".dcm");
         _sampleHeaderless.deleteOnExit();
 
-        final DicomObjectI dicomObject = DicomUtils.read(_sample);
+        final Attributes dataset = DicomUtils.read(_sample);
+        final Attributes fmi = dataset.createFileMetaInformation(dataset.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian));
         try (final DicomOutputStream output = new DicomOutputStream(_sampleHeaderless)) {
-            dicomObject.write(output);
-        } catch (MizerException e) {
-            throw new RuntimeException(e);
+            output.writeDataset(fmi, dataset);
         }
     }
 
