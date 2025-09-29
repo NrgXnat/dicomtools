@@ -15,8 +15,8 @@ import org.dcm4che3.data.Tag;
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
-public final class Attributes {
-    private Attributes() {}
+public final class NamedAttributes {
+    private NamedAttributes() {}
 
     public static final DicomAttributeIndex
     SOPClassUID = new FixedDicomAttributeIndex("SOPClassUID", Tag.SOPClassUID),

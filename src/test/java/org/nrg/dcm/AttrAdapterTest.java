@@ -45,7 +45,7 @@ public class AttrAdapterTest {
         fs.add(Collections.singleton(resource.toURI()));
     }
 
-        @Test
+    @Test
     public final void testAttrAdapter() {
         AttrAdapter aa = new AttrAdapter(fs);
         assertNotNull(aa);
@@ -58,7 +58,7 @@ public class AttrAdapterTest {
     }
 
     @Test
-    public final void testGetValuesGiven() throws ExtAttrException {
+    public final void testGetValuesGiven() {
         final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failures = Maps.newHashMap();
         final AttrAdapter adapter = new AttrAdapter(fs);
         adapter.add(new TestAttrDef.Abstract<String>("voxelRes",
