@@ -262,7 +262,7 @@ public class DicomUtils {
     }
 
     public static String getTransferSyntaxUID(final Attributes attributes) {
-        return attributes.getString(Tag.TransferSyntaxUID, UID.ImplicitVRLittleEndian);
+        return attributes.getString(Tag.TransferSyntaxUID, UID.ExplicitVRLittleEndian);
     }
 
     /**
