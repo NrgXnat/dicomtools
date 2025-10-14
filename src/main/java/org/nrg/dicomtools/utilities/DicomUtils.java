@@ -268,6 +268,10 @@ public class DicomUtils {
     /**
      * Reads a new DicomObject, including File Metainformation Header, from the given InputStream
      *
+     * Deprecated because dcm4che5 separates FMI from dataset; this has some annoying consequences
+     * (notably decoupling TS from the dataset, though it could be important for decoding pixel data)
+     * but is how dcm4che5 does things.
+     *
      * @param in     InputStream from which the object will be read
      * @param maxTag last DICOM attribute to be included in the object
      *
@@ -275,6 +279,7 @@ public class DicomUtils {
      *
      * @throws IOException When an error occurs reading or writing data.
      */
+    @Deprecated
     public static Attributes read(final InputStream in, final int maxTag) throws IOException {
         try (final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
              final DicomInputStream din = new DicomInputStream(buffered)) {
@@ -291,12 +296,15 @@ public class DicomUtils {
     /**
      * Reads a complete new DicomObject from the given InputStream
      *
+     * See deprecation note for read(InputStream, int)
+     *
      * @param in InputStream from which the object will be read
      *
      * @return new DicomObject
      *
      * @throws IOException When an error occurs reading or writing data.
      */
+    @Deprecated
     public static Attributes read(final InputStream in) throws IOException {
         try (final InputStream buffered = in instanceof BufferedInputStream ? in : new BufferedInputStream(in);
              final DicomInputStream din = new DicomInputStream(buffered)) {
@@ -435,11 +443,29 @@ public class DicomUtils {
     }
 
     public static String getString(final Attributes attributes, final int tag) throws AttributeVRMismatchException {
-        final Sequence sq = attributes.getSequence(tag);
-        if (null != sq) {
+        final String[] values;
+        final VR vr = attributes.getVR(tag);
+        if (VR.UN.equals(vr)) {
+            // VR UN gets special rendering for backwards compatibility with dcm4che2
+            try {
+                final byte[] byteVals = attributes.getBytes(tag);
+                if (null == byteVals) {
+                    return null;
+                }
+                values = new String[byteVals.length];
+                for (int i = 0; i < byteVals.length; i++) {
+                    values[i] = Byte.toString(byteVals[i]);
+                }
+            } catch (IOException e) {
+                log.error("error reading UN attribute {}", TagUtils.toString(tag), e);
+                return null;
+            }
+        } else if (VR.SQ.equals(vr)) {
             throw new AttributeVRMismatchException(tag, attributes.getVR(tag).name());
+        } else {
+            values = attributes.getStrings(tag);
         }
-        return combineValues(attributes.getStrings(tag));
+        return combineValues(values);
     }
 
     private final static Pattern VALID_UID_PATTERN = Pattern.compile("(0|([1-9][0-9]*))(\\.(0|([1-9][0-9]*)))*");
