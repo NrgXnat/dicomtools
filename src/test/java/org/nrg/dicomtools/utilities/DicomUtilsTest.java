@@ -177,7 +177,7 @@ public class DicomUtilsTest extends TestFiles {
 	 */
 
     /**
-     * Test method for {@link DicomUtils#getDateTime(org.dcm4che2.data.DicomObject, int, int)}.
+     * Test method for {@link DicomUtils#getDateTime(org.nrg.dicom.mizer.objects.DicomObjectI, int, int)}.
      */
     @Test
     public void testGetDateTime() {
@@ -202,4 +202,14 @@ public class DicomUtilsTest extends TestFiles {
         calendar.set(1970, Calendar.JANUARY, 1);
         assertEquals(calendar.getTime(), DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
     }
+
+    @Test
+    public void testUNValueAsString() throws AttributeVRMismatchException {
+        final Attributes a = new Attributes();
+        final int tag = 0x00491010;
+        final byte[] chocolatez = new byte[]{67, 72, 79, 67, 79, 76, 65, 84, 69, 0};
+        a.setBytes(tag, VR.UN, chocolatez);
+        assertEquals("67\\72\\79\\67\\79\\76\\65\\84\\69\\0", DicomUtils.getString(a, tag));
+    }
+
 }
