@@ -31,7 +31,7 @@ import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
-import java.nio.file.Paths;
+import java.nio.file.Path;
 import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.Collection;
@@ -79,7 +79,7 @@ public class EnumeratedMetadataStoreTest {
     private List<URI> resources, otherResources;
 
     private static URI toURI(final File folder, final String file) throws URISyntaxException {
-        return DicomUtils.getQualifiedUri(Paths.get(folder.getAbsolutePath(), file).toString());
+        return DicomUtils.getQualifiedUri(Path.of(folder.getAbsolutePath(), file).toString());
     }
 
     private static URI toURI(final File f) {

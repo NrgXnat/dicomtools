@@ -48,9 +48,9 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
 
     private static String makeColumnName(final int[] tagPath) {
         final StringBuilder sb = new StringBuilder("ft");
-        sb.append(String.format("%1$08x", tagPath[0]));
+        sb.append("%1$08x".formatted(tagPath[0]));
         for (int i = 1; i < tagPath.length; i++) {
-            sb.append("_").append(String.format("%1$08x", tagPath[i]));
+            sb.append("_").append("%1$08x".formatted(tagPath[i]));
         }
         return sb.toString();
     }
@@ -138,7 +138,24 @@ public final class FixedDicomAttributeIndex extends AbstractDicomAttributeIndex 
      */
     @Override
     public boolean equals(final Object o) {
-        return o instanceof FixedDicomAttributeIndex &&
-                Arrays.equals(path, ((FixedDicomAttributeIndex) o).path);
+        return o instanceof FixedDicomAttributeIndex fdai &&
+        Arrays.equals(path, fdai.path);
+    }
+
+
+    public static DicomAttributeIndex[] makeIndices(int...tags) {
+        final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
+        for (int i = 0; i < tags.length; i++) {
+            indices[i] = new FixedDicomAttributeIndex(tags[i]);
+        }
+        return indices;
+    }
+
+    public static DicomAttributeIndex[] makeIndices(Integer...tags) {
+        final DicomAttributeIndex[] indices = new DicomAttributeIndex[tags.length];
+        for (int i = 0; i < tags.length; i++) {
+            indices[i] = new FixedDicomAttributeIndex(tags[i]);
+        }
+        return indices;
     }
 }

@@ -58,7 +58,7 @@ public class CStoreRSPHandler extends DimseRSPStatusHandler {
         return;
       } else {
         final Logger logger = LoggerFactory.getLogger(CStoreRSPHandler.class);
-        logger.error(String.format("Unexpected RSP status %1$04x: %2s", status, cmd.getString(Tag.ErrorComment)));
+        logger.error("Unexpected RSP status %1$04x: %2s".formatted(status, cmd.getString(Tag.ErrorComment)));
         setFailure(status, "Noncompliant DIMSE error", cmd.getString(Tag.ErrorComment));
         return;
       }

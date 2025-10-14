@@ -20,6 +20,7 @@ import com.google.common.collect.Maps;
 import com.google.common.collect.SetMultimap;
 import com.google.common.collect.Sets;
 
+import org.apache.commons.io.FileUtils;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.net.TransferCapability;
@@ -45,6 +46,8 @@ import java.io.InputStream;
 import java.io.PrintStream;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
@@ -141,8 +144,8 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                     add(resource, o, addCols);
                 } catch (RuntimeException e) {  // FIXME: this is dodgy
                     final Throwable cause = e.getCause();
-                    if (cause instanceof SQLException) {
-                        throw (SQLException) cause;
+                    if (null != cause && cause instanceof SQLException exception) {
+                        throw exception;
                     } else {
                         throw new IOException(e);
                     }
@@ -157,9 +160,8 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
 
     private static final String tableName = "Attributes";
     private static final String DICOMDIR  = "DICOMDIR";
-    private static final String DBPREFIX  = "org.nrg.dcm";
-
-    private static final String DBSUFFIX       = "-db";
+    private static final String DB_DIRECTORY_NAME = "hsqldb";
+    private static final String DB_FILE_PREFIX = "org.nrg.dcm.db";
     private static final String PROP_RETAIN_DB = "org.nrg.DicomDB.retain-db";
 
     private static final String COMMIT   = "COMMIT";
@@ -179,18 +181,12 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
     private static DataSource buildHSQLDataSource(final Map<String, String> options,
                                                   final Collection<Closeable> closeHandlers)
             throws IOException {
-        //  don't need this file, but we use the name
-        final File dbf = File.createTempFile(DBPREFIX, DBSUFFIX);
-        dbf.deleteOnExit(); // add delete on exit in case this thread dies
+        final Path databaseDirectory = Files.createTempDirectory(DB_DIRECTORY_NAME);
+        final Path databaseFile = databaseDirectory.resolve(DB_FILE_PREFIX);
 
-        final StringBuilder sb = new StringBuilder("jdbc:hsqldb:file:");
-        sb.append(dbf.getPath());
-        for (final String opt : options.keySet()) {
-            sb.append(";");
-            sb.append(opt);
-            sb.append("=");
-            sb.append(options.get(opt));
-        }
+        final StringBuilder jdbcUrl = new StringBuilder("jdbc:hsqldb:file:");
+        jdbcUrl.append(databaseFile);
+        options.forEach((key, value) -> jdbcUrl.append(';').append(key).append('=').append(value));
 
         final String user     = "sa";
         final String password = "";
@@ -201,35 +197,32 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
             throw new RuntimeException(e);
         }
         final JDBCDataSource hsqlDataSource = new JDBCDataSource();
-        hsqlDataSource.setDatabase(sb.toString());
+        hsqlDataSource.setDatabase(jdbcUrl.toString());
         hsqlDataSource.setUser(user);
         hsqlDataSource.setPassword(password);
 
-        final Collection<File> dbfiles = Lists.newArrayList();
-        for (final String suffix : Arrays.asList("", ".properties", ".script", ".data", ".backup", ".log", ".lck")) {
-            final File f = new File(dbf.getPath() + suffix);
-            dbfiles.add(f);
-        }
-
         if (!"true".equals(System.getProperty(PROP_RETAIN_DB))) {
-            for (final File f : dbfiles) {
-                f.deleteOnExit();
-            }
-            closeHandlers.add(new Closeable() {
-                public void close() {
-                    for (final File f : dbfiles) {
-                        f.delete();
-                    }
+            // Shutdown hook (deleteOnExit equivalent)
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+                try {
+                    FileUtils.deleteDirectory(databaseDirectory.toFile());
+                } catch (IOException ignored) {
+                }
+            }));
+
+            closeHandlers.add(() -> {
+                try {
+                    FileUtils.deleteDirectory(databaseDirectory.toFile());
+                } catch (IOException e) {
+                    logger.warn("Unable to delete HSQL database directory {}", databaseDirectory, e);
                 }
             });
         }
-        closeHandlers.add(new Closeable() {
-            public void close() {
-                try (final Connection c = hsqlDataSource.getConnection(); final Statement s = c.createStatement()) {
-                    s.executeUpdate("SHUTDOWN IMMEDIATELY");
-                } catch (SQLException e) {
-                    logger.error("Unable to shut down database", e);
-                }
+        closeHandlers.add(() -> {
+            try (final Connection c = hsqlDataSource.getConnection(); final Statement s = c.createStatement()) {
+                s.executeUpdate("SHUTDOWN IMMEDIATELY");
+            } catch (SQLException e) {
+                logger.error("Unable to shut down database", e);
             }
         });
 
@@ -500,7 +493,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
             joiner.appendTo(sb, Iterables.transform(constraints.entrySet(),
                     new Function<Map.Entry<String, String>, String>() {
                         public String apply(final Map.Entry<String, String> me) {
-                            return String.format("%s='%s'", me.getKey(), me.getValue());
+                            return "%s='%s'".formatted(me.getKey(), me.getValue());
                         }
                     }));
         }
@@ -568,7 +561,7 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 new Function<DicomAttributeIndex, String>() {
                     public String apply(final DicomAttributeIndex i) {
                         try {
-                            return String.format("%s='%s'", i.getColumnName(), dsa.get(i));
+                            return "%s='%s'".formatted(i.getColumnName(), dsa.get(i));
                         } catch (ConversionFailureException e) {
                             throw new RuntimeException(e);
                         }
@@ -1181,10 +1174,9 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
         final Map<String, String> translated = Maps.newLinkedHashMap();
         for (final Map.Entry<?, ? extends String> me : constraints.entrySet()) {
             final Object key = me.getKey();
-            if (key instanceof String) {
-                translated.put((String) key, me.getValue());
-            } else if (key instanceof DicomAttributeIndex) {
-                final DicomAttributeIndex i = (DicomAttributeIndex) key;
+            if (key instanceof String string) {
+                translated.put(string, me.getValue());
+            } else if (key instanceof DicomAttributeIndex i) {
                 translated.put(i.getColumnName(), me.getValue());
                 if (null != dicomAttributes) {
                     dicomAttributes.add(i);

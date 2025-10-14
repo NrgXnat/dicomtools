@@ -264,7 +264,7 @@ public class RegExBasedSeriesImportFilter extends AbstractSeriesImportFilter {
             final List<String> failedSections = new ArrayList<>(failed.size());
             for (final String failedSection : failed.keySet()) {
                 final List<String> failedPatterns = failed.get(failedSection);
-                failedSections.add(failedPatterns.size() == 1 ? failedSection + ": " + failedPatterns.get(0) : failedSection + ": " + Joiner.on(", ").join(failedPatterns));
+                failedSections.add(failedPatterns.size() == 1 ? failedSection + ": " + failedPatterns.getFirst() : failedSection + ": " + Joiner.on(", ").join(failedPatterns));
             }
             final StringBuilder buffer = new StringBuilder("The series import filter contains the following invalid pattern(s):\n");
             for (final String failedSection : failedSections) {
