@@ -217,11 +217,6 @@
                 <checksumPolicy>fail</checksumPolicy>
             </snapshots>
         </repository>
-        <repository>
-            <id>org.dcm4che</id>
-            <name>dcm4che</name>
-            <url>https://maven.dcm4che.org</url>
-        </repository>
     </repositories>
 
 </project>
