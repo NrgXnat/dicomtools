@@ -15,7 +15,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
-import org.dcm4che3.util.TagUtils;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
@@ -68,8 +67,9 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
 
     public static Map<String, String> convertAttributesToMap(final Attributes attributes) {
         final Map<String, String> values = new HashMap<>();
-        for (final String tagName : DICOM_TAG_NAMES) {
-            final int tag = TagUtils.forName(tagName);
+        for (int i = 0; i < DICOM_TAG_NAMES.size(); i++) {
+            final String tagName = DICOM_TAG_NAMES.get(i);
+            final int tag = DICOM_TAG_VALUES.get(i);
             if (null == attributes.getSequence(tag)) {
                 final String value = attributes.getString(tag);
                 if (null != value && !value.isEmpty()) {
@@ -85,8 +85,9 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
     // TODO: Eventually this can be replaced with a lambda that tells the target methods how to get tags from maps and DicomObjects.
     public static Map<String, String> convertDicomObjectToMap(final DicomObjectI dicomObject) {
         final Map<String, String> values = new HashMap<>();
-        for (final String parameter : DICOM_TAG_NAMES) {
-            final int tag = TagUtils.forName(parameter);
+        for (int i = 0; i < DICOM_TAG_NAMES.size(); i++) {
+            final String parameter = DICOM_TAG_NAMES.get(i);
+            final int tag = DICOM_TAG_VALUES.get(i);
             if (dicomObject.contains(tag)) {
                 final DicomElementI element = dicomObject.get(tag);
                 if (!element.hasItems()) {
@@ -225,13 +226,14 @@ public abstract class AbstractSeriesImportFilter implements SeriesImportFilter {
             return value >= 0
                    ? new DicomTag(value, field.getName())
                    : null;
-        } catch (IllegalAccessException |IllegalArgumentException e) {
+        } catch (IllegalAccessException | IllegalArgumentException e) {
             // Ignore this, if we're not allowed to see it, we don't care about it.
             return null;
         }
     }).filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
 
     private static final List<String> DICOM_TAG_NAMES = DICOM_TAGS.stream().map(DicomTag::getTag).collect(Collectors.toList());
+    private static final List<Integer> DICOM_TAG_VALUES = DICOM_TAGS.stream().map(DicomTag::getValue).collect(Collectors.toList());
 
     private String                 _projectId;
     private boolean                _enabled;

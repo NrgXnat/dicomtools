@@ -334,20 +334,6 @@ public class DicomUtils {
             return read(fin, stopTag);
         }
     }
-//
-//    /**
-//     * Reads the named file into a new DicomObject
-//     *
-//     * @param file   File to be read
-//     * @param maxTag last tag to be included in the object
-//     *
-//     * @return new DicomObject
-//     *
-//     * @throws IOException When an error occurs reading or writing data.
-//     */
-//    public static DicomObject read(final File file, final int maxTag) throws IOException {
-//        return read(file, getStopTagInputHandler(maxTag));
-//    }
 
     /**
      * Reads the complete named file into a new DicomObject
@@ -387,20 +373,6 @@ public class DicomUtils {
             throw new IllegalArgumentException("URIs must be absolute");
         }
     }
-//
-//    /**
-//     * Reads a DicomObject from the named resource.
-//     *
-//     * @param uri    URI of the resource to be read
-//     * @param maxTag last tag to be included in the object
-//     *
-//     * @return new DicomObject
-//     *
-//     * @throws IOException When an error occurs reading or writing data.
-//     */
-//    public static DicomObject read(final URI uri, final int maxTag) throws IOException {
-//        return read(uri, getStopTagInputHandler(maxTag));
-//    }
 
     /**
      * Reads a complete DicomObject from the named resource.
@@ -529,7 +501,6 @@ public class DicomUtils {
     }
 
     private static final String               GZIP_SUFFIX                = ".gz";
-//    private static final StopTagInputHandler  MAX_STOP_TAG_INPUT_HANDLER = new StopTagInputHandler(Tag.PixelData);
     private static final Map<Integer, String> DICOM_TAGS                 = new HashMap<>();
 
     public static final String MULTI_VALUE_SEPARATOR = "\\";

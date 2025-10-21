@@ -1,5 +1,6 @@
 package org.nrg.dcm;
 
+import lombok.extern.slf4j.Slf4j;
 import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.dcm4che3.data.VR;
@@ -10,8 +11,6 @@ import org.dcm4che3.media.DicomDirWriter;
 import org.dcm4che3.media.RecordFactory;
 import org.dcm4che3.media.RecordType;
 import org.dcm4che3.util.UIDUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -20,13 +19,13 @@ import java.io.IOException;
  * Creates a DICOMDIR, given a DICOM file on the filesystem.
  * Upgraded from dcm4che2 to dcm4che3/5.
  */
+@Slf4j
 public class DicomDir {
     private final File file;
     private DicomDirReader dicomDirReader;
     private Attributes fsInfo;
     private final RecordFactory recordFactory = new RecordFactory();
     private boolean checkDuplicate = false;
-    private final Logger logger = LoggerFactory.getLogger(DicomDir.class);
 
     public DicomDir(File file) throws IOException {
         this.file = file.getCanonicalFile();
@@ -135,8 +134,8 @@ public class DicomDir {
 
             return n + 1;
         } catch (Exception e) {
-            logger.error("Unable to add file to DICOMDIR: " + f, e);
-            if (e instanceof IOException) throw (IOException) e;
+            log.error("Unable to add file to DICOMDIR: {}", f, e);
+            if (e instanceof IOException ioe) throw ioe;
             throw new IOException(e);
         }
     }
