@@ -1,5 +1,5 @@
 /*
- * dicomtools: org.dcm4che3.net.NetworkConnectionBuilder
+ * dicomtools: org.nrg.dicomtools.builders.NetworkConnectionBuilder
  * XNAT http://www.xnat.org
  * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
@@ -7,7 +7,9 @@
  * Released under the Simplified BSD.
  */
 
-package org.dcm4che3.net;
+package org.nrg.dicomtools.builders;
+
+import org.dcm4che3.net.Connection;
 
 /**
  * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;

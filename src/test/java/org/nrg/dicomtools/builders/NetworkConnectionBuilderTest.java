@@ -1,5 +1,5 @@
 /*
- * dicomtools: org.dcm4che3.net.NetworkConnectionBuilderTest
+ * dicomtools: org.nrg.dicomtools.builders.NetworkConnectionBuilderTest
  * XNAT http://www.xnat.org
  * Copyright (c) 2017, Washington University School of Medicine
  * All Rights Reserved
@@ -7,8 +7,9 @@
  * Released under the Simplified BSD.
  */
 
-package org.dcm4che3.net;
+package org.nrg.dicomtools.builders;
 
+import org.dcm4che3.net.Connection;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
