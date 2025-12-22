@@ -21,7 +21,9 @@ import java.net.URI;
 import java.sql.SQLException;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /**
  * For a given FileSet, generates external attributes from the corresponding
@@ -53,6 +55,15 @@ public class AttrAdapter extends AbstractAttrAdapter<DicomAttributeIndex, String
         this(fileSet, EMPTY_CONTEXT, attributes);
     }
 
+    @Override
+    protected Stream<Map<DicomAttributeIndex, String>> getUniqueCombinationsGivenValues(
+            final Map<DicomAttributeIndex, String> given,
+            final Collection<DicomAttributeIndex> attrs) {
+        final Map<DicomAttributeIndex, ConversionFailureException> failures = new HashMap<>();
+        final Collection<Map<DicomAttributeIndex, String>> result = getUniqueCombinationsGivenValues(given, attrs, failures);
+        return result.stream();
+    }
+
     public Collection<Map<DicomAttributeIndex, String>> getUniqueCombinationsGivenValues(final Map<DicomAttributeIndex, String> given,
                                                                                          final Collection<DicomAttributeIndex> attrs,
                                                                                          final Map<DicomAttributeIndex, ConversionFailureException> failures) {
@@ -81,13 +92,12 @@ public class AttrAdapter extends AbstractAttrAdapter<DicomAttributeIndex, String
         final ListMultimap<URI, ExtAttrValue> values = ArrayListMultimap.create();
         for (final Map.Entry<URI, Map<DicomAttributeIndex, String>> fme
                 : store.getValuesForResourcesMatching(getDefs().getNativeAttrs(), context).entrySet()) {
-            final Iterable<Map<DicomAttributeIndex, String>> vals = Collections.singletonList(fme.getValue());
             for (final ExtAttrDef<DicomAttributeIndex> ea : getDefs()) {
                 try {
                     @SuppressWarnings("unchecked")
                     final EvaluableAttrDef<DicomAttributeIndex, String, ?> def =
                             (EvaluableAttrDef<DicomAttributeIndex, String, ?>) ea;
-                    values.putAll(fme.getKey(), def.foldl(vals));
+                    values.putAll(fme.getKey(), def.reduce(Stream.of(fme.getValue())).toList());
                 } catch (ExtAttrException e) {
                     // TODO: export this failure
                     logger.warn("Unable to build attribute " + ea + " from file " + fme.getKey(), e);
