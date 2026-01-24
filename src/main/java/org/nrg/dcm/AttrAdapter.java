@@ -73,7 +73,7 @@ public class AttrAdapter extends AbstractAttrAdapter<DicomAttributeIndex, String
             return store.getUniqueCombinationsGivenValues(g, attrs, failures);
         } catch (Throwable t) {
             for (final DicomAttributeIndex attr : attrs) {
-                failures.put(attr, new ConversionFailureException(attr, null, "conversion failed", t));
+                failures.put(attr, new ConversionFailureException(null, attr, null, "conversion failed", t));
             }
             return Collections.emptyList();
         }

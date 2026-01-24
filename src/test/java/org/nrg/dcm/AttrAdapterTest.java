@@ -22,6 +22,7 @@ import java.net.URISyntaxException;
 import java.net.URL;
 import java.sql.SQLException;
 import java.util.*;
+import java.util.stream.Stream;
 
 import static org.junit.Assert.*;
 
@@ -58,35 +59,43 @@ public class AttrAdapterTest {
     }
 
     @Test
-    public final void testGetValuesGiven() {
-        final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failures = Maps.newHashMap();
+    public final void testGetValuesGiven() throws ExtAttrException {
         final AttrAdapter adapter = new AttrAdapter(fs);
         adapter.add(new TestAttrDef.Abstract<String>("voxelRes",
                 PIXEL_SPACING, SLICE_THICKNESS) {
-            public String start() {
+            @Override
+            public String identity() {
                 return null;
             }
 
-            public String foldl(final String a, final Map<? extends DicomAttributeIndex, ? extends String> m)
+            @Override
+            public String accumulate(final String a, final Map<? extends DicomAttributeIndex, ? extends String> m)
                     throws NoUniqueValueException {
                 final String vrxy = m.get(PIXEL_SPACING).replaceAll("\\\\", ", ");
                 final String v = vrxy + ", " + m.get(SLICE_THICKNESS);
                 if (null == a || a.equals(v)) {
                     return v;
                 } else {
-                    throw new NoUniqueValueException(getName(), new String[]{a, v});
+                    throw new NoUniqueValueException(this, new String[]{a, v});
                 }
             }
 
-            public Iterable<ExtAttrValue> apply(final String value) {
-                return Collections.<ExtAttrValue>singleton(new BasicExtAttrValue(getName(), value));
+            @Override
+            public String combine(final String a1, final String a2) throws NoUniqueValueException {
+                return combineUnique(a1, a2);
+            }
+
+            @Override
+            public Stream<ExtAttrValue> apply(final String value) throws ExtAttrException {
+                return applyString(value);
             }
         });
         adapter.add(new TestAttrDef.Empty("empty"));
-        Map<DicomAttributeIndex, String> scanSpec = Maps.newHashMap();
+        Map<DicomAttributeIndex, String> scanSpec = new HashMap<>();
         scanSpec.put(SERIES_NUMBER, "4");
-        List<ExtAttrValue> values = adapter.getValuesGiven(scanSpec, failures);
-        assertTrue(failures.isEmpty());
+        Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failed = new LinkedHashMap<>();
+        List<ExtAttrValue> values = adapter.getValuesGiven(scanSpec, failed);
+        assert(failed.isEmpty());
 
         assertNotNull(values);
         assertEquals(2, values.size());
@@ -98,31 +107,38 @@ public class AttrAdapterTest {
 
     @Test
     public final void testGetValues() throws ExtAttrException {
-        final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failures = Maps.newHashMap();
-
         final AttrAdapter aa = new AttrAdapter(fs);
         aa.add(new TestAttrDef.Abstract<String>("date-and-time", STUDY_DATE, STUDY_TIME) {
-            public String start() {
+            @Override
+            public String identity() {
                 return null;
             }
 
-            public String foldl(final String a, final Map<? extends DicomAttributeIndex, ? extends String> m)
+            @Override
+            public String accumulate(final String a, final Map<? extends DicomAttributeIndex, ? extends String> m)
                     throws NoUniqueValueException {
                 final String v = m.get(STUDY_DATE) + " at " + m.get(STUDY_TIME);
                 if (null == a || a.equals(v)) {
                     return v;
                 } else {
-                    throw new NoUniqueValueException(getName(), new String[]{a, v});
+                    throw new NoUniqueValueException(this, new String[]{a, v});
                 }
             }
 
-            public Iterable<ExtAttrValue> apply(final String value) {
-                return Collections.<ExtAttrValue>singleton(new BasicExtAttrValue(getName(), value));
+            @Override
+            public String combine(final String a1, final String a2) throws NoUniqueValueException {
+                return combineUnique(a1, a2);
+            }
+
+            @Override
+            public Stream<ExtAttrValue> apply(final String value) throws ExtAttrException {
+                return applyString(value);
             }
         });
         aa.add(new TestAttrDef.Empty("empty"));
-        final List<ExtAttrValue> values = aa.getValues(failures);
-        assertTrue(failures.isEmpty());
+        final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failed = new LinkedHashMap<>();
+        final List<ExtAttrValue> values = aa.getValues(failed);
+        assertTrue(failed.isEmpty());
 
         assertNotNull(values);
         assertEquals(2, values.size());
@@ -135,14 +151,15 @@ public class AttrAdapterTest {
 
     @Test
     public final void testGetMultipleValues() throws ExtAttrException {
-        final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failures = Maps.newHashMap();
         final AttrAdapter adapter = new AttrAdapter(fs);
         adapter.add(MultiValueAttrDef.wrap(new TestAttrDef.Text("series number", SERIES_NUMBER)));
         adapter.add(new TestAttrDef.Empty("empty"));
-        Map<DicomAttributeIndex, String> scanSpec = Maps.newHashMap();
+        Map<DicomAttributeIndex, String> scanSpec = new HashMap<>();
         scanSpec.put(STUDY_DATE, "20061214");
-        final List<ExtAttrValue> values = adapter.getValuesGiven(scanSpec, failures);
+        final Map<ExtAttrDef<DicomAttributeIndex>, Throwable> failed = new LinkedHashMap<>();
+        final List<ExtAttrValue> values = adapter.getValuesGiven(scanSpec, failed);
         assertNotNull(values);
+        assertTrue("unexpected failures: " + failed, failed.isEmpty());
 
         assertEquals(4, values.size());
         assertEquals(3, Collections2.filter(values, new Predicate<ExtAttrValue>() {

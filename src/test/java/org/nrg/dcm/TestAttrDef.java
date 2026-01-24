@@ -8,15 +8,12 @@
  */
 package org.nrg.dcm;
 
-
-import java.util.Arrays;
-import java.util.Collections;
+import java.util.List;
 import java.util.Map;
-
+import java.util.stream.Stream;
 
 import org.nrg.attr.AbstractExtAttrDef;
 import org.nrg.attr.AttributesOnlyAttrDef;
-import org.nrg.attr.BasicExtAttrValue;
 import org.nrg.attr.ConstantAttrDef;
 import org.nrg.attr.ConversionFailureException;
 import org.nrg.attr.ExtAttrDef;
@@ -77,33 +74,37 @@ public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
             this.attr = attr;
         }
 
-        public Double start() { return null; }
+        @Override
+        public Double identity() { return null; }
 
-        public Double foldl(final Double a, final Map<? extends DicomAttributeIndex,? extends String> m) 
+        @Override
+        public Double accumulate(final Double a, final Map<? extends DicomAttributeIndex,? extends String> m)
                 throws ExtAttrException {
             final String sv = m.get(attr);
             if (null == sv) {
-                throw new NoUniqueValueException(getName());
+                throw new NoUniqueValueException(this);
             }
             final Double v;
             try {
                 v = Double.parseDouble(sv);
             } catch (NumberFormatException e) {
-                throw new ConversionFailureException(getName(), attr, "not valid real number");
+                throw new ConversionFailureException(this, attr, sv, "not valid real number");
             }
             if (null == a || a.equals(v)) {
                 return v;
             } else {
-                throw new NoUniqueValueException(getName(), Arrays.asList(a, v));
+                throw new NoUniqueValueException(this, List.of(a, v));
             }
         }
 
-        public Iterable<ExtAttrValue> apply(final Double a) throws NoUniqueValueException {
-            if (null == a) {
-                throw new NoUniqueValueException(getName());
-            } else {
-                return Collections.<ExtAttrValue>singleton(new BasicExtAttrValue(getName(), a.toString()));
-            }
+        @Override
+        public Double combine(final Double a1, final Double a2) throws NoUniqueValueException {
+            return combineUnique(a1, a2);
+        }
+
+        @Override
+        public Stream<ExtAttrValue> apply(final Double a) throws ExtAttrException {
+            return applyDouble(a);
         }
     }
 
@@ -120,33 +121,37 @@ public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
             this.attr = attr;
         }
 
-        public Integer start() { return null; }
+        @Override
+        public Integer identity() { return null; }
 
-        public Integer foldl(final Integer a, final Map<? extends DicomAttributeIndex,? extends String> m) 
+        @Override
+        public Integer accumulate(final Integer a, final Map<? extends DicomAttributeIndex,? extends String> m)
                 throws ExtAttrException {
             final String sv = m.get(attr);
             if (null == sv) {
-                throw new NoUniqueValueException(getName());
+                throw new NoUniqueValueException(this);
             }
             final Integer v;
             try {
                 v = Integer.parseInt(sv);
             } catch (NumberFormatException e) {
-                throw new ConversionFailureException(getName(), attr, "not valid real number");
+                throw new ConversionFailureException(this, attr, sv, "not valid real number");
             }
             if (null == a || a.equals(v)) {
                 return v;
             } else {
-                throw new NoUniqueValueException(getName(), Arrays.asList(a, v));
+                throw new NoUniqueValueException(this, List.of(a, v));
             }
         }
 
-        public Iterable<ExtAttrValue> apply(final Integer a) throws NoUniqueValueException {
-            if (null == a) {
-                throw new NoUniqueValueException(getName());
-            } else {
-                return Collections.<ExtAttrValue>singleton(new BasicExtAttrValue(getName(), a.toString()));
-            }
+        @Override
+        public Integer combine(final Integer a1, final Integer a2) throws NoUniqueValueException {
+            return combineUnique(a1, a2);
+        }
+
+        @Override
+        public Stream<ExtAttrValue> apply(final Integer a) throws ExtAttrException {
+            return applyInteger(a);
         }
     }
 
@@ -163,18 +168,21 @@ public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
             this.attr = attr;
         }
 
-        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+        @Override
+        public Stream<ExtAttrValue> apply(final String a) throws ExtAttrException {
             return applyString(a);
         }
-        
-        public String start() { return null; }
 
-        public String foldl(final String a, final Map<? extends DicomAttributeIndex,? extends String> m) 
+        @Override
+        public String identity() { return null; }
+
+        @Override
+        public String accumulate(final String a, final Map<? extends DicomAttributeIndex,? extends String> m)
                 throws ExtAttrException {
             final String format = "%1$4s-%2$2s-%3$2s";
             final String dcm = m.get(attr);
             if (dcm == null) {
-                throw new NoUniqueValueException(getName());
+                throw new NoUniqueValueException(this);
             }
             final String v;
             switch (dcm.length()) {
@@ -190,14 +198,19 @@ public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
                 // else fall through to throw exception
 
             default:
-                throw new ConversionFailureException(attr, dcm, getName(), "invalid");
+                throw new ConversionFailureException(this, attr, dcm, getName(), "invalid");
             }
 
             if (null == a || a.equals(v)) {
                 return v;
             } else {
-                throw new NoUniqueValueException(getName(), Arrays.asList(a, v));
+                throw new NoUniqueValueException(this, List.of(a, v));
             }
+        }
+
+        @Override
+        public String combine(final String a1, final String a2) throws NoUniqueValueException {
+            return combineUnique(a1, a2);
         }
     }
 
@@ -213,38 +226,46 @@ public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
             this.attr = attr;
         }
 
-        public Iterable<ExtAttrValue> apply(final String a) throws ExtAttrException {
+        @Override
+        public Stream<ExtAttrValue> apply(final String a) throws ExtAttrException {
             return applyString(a);
         }
-        
-        public String start() { return null; }
 
-        public String foldl(final String a, final Map<? extends DicomAttributeIndex,? extends String> m) 
+        @Override
+        public String identity() { return null; }
+
+        @Override
+        public String accumulate(final String a, final Map<? extends DicomAttributeIndex,? extends String> m)
                 throws ExtAttrException {
             final String format = "%1$2s:%2$2s:%3$2s";
             final String dcm = m.get(attr);
             final String v;
             if (dcm == null) {
-                throw new NoUniqueValueException(getName());
+                throw new NoUniqueValueException(this);
             } else if (dcm.indexOf(':') > 0) {
                 // looks like old DICOM format
                 if (dcm.length() >= 8 && dcm.charAt(2) == ':' && dcm.charAt(4) == ':') {
                     v = dcm.substring(0,9);    // essentially same as XML format
                 } else {
-                    throw new ConversionFailureException(attr, dcm, getName(), "invalid"); 
+                    throw new ConversionFailureException(this, attr, dcm, getName(), "invalid");
                 }
             } else if (dcm.length() >= 6) {
                 v = format.formatted(dcm.substring(0, 2), dcm.substring(2, 4), dcm.substring(4, 6));
             } else {
-                throw new ConversionFailureException(attr, dcm, getName(), "invalid");
+                throw new ConversionFailureException(this, attr, dcm, getName(), "invalid");
 
             }
 
             if (null == a || a.equals(v)) {
                 return v;
             } else {
-                throw new NoUniqueValueException(getName(), Arrays.asList(a, v));
+                throw new NoUniqueValueException(this, List.of(a, v));
             }
+        }
+
+        @Override
+        public String combine(final String a1, final String a2) throws NoUniqueValueException {
+            return combineUnique(a1, a2);
         }
     }
 
