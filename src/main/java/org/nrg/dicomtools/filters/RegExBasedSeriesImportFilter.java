@@ -17,6 +17,7 @@ import org.dcm4che3.data.Attributes;
 import org.dcm4che3.data.Tag;
 import org.nrg.dicom.mizer.objects.DicomElementI;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
+import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import org.nrg.dicomtools.utilities.DicomUtils;
 import org.nrg.framework.exceptions.NrgServiceError;
 import org.nrg.framework.exceptions.NrgServiceRuntimeException;
@@ -85,7 +86,23 @@ public class RegExBasedSeriesImportFilter extends AbstractSeriesImportFilter {
 
     @Override
     public boolean shouldIncludeDicomObject(final Attributes attributes) {
-        throw new UnsupportedOperationException("TODO");
+        if (!isEnabled()) {
+            return true;
+        }
+        final Map<Integer, String> values = new LinkedHashMap<>();
+        for (final int tag: getFilters().keySet()) {
+            if (attributes.contains(tag)) {
+                try {
+                    final String value = DicomUtils.getString(attributes, tag);
+                    values.put(tag, StringUtils.isNotBlank(value) ? value : "");
+                } catch (AttributeVRMismatchException e) {
+                    values.put(tag, null);
+                }
+            } else {
+                values.put(tag, null);
+            }
+        }
+        return shouldIncludeDicomObjectImpl(values);
     }
 
 
