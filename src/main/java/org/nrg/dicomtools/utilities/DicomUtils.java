@@ -28,6 +28,10 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.net.URL;
 import java.nio.file.Files;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -452,7 +456,7 @@ public class DicomUtils {
         return !(len < UID_MIN_LEN || UID_MAX_LEN < len) && VALID_UID_PATTERN.matcher(uid).matches();
     }
 
-    private static final TimeZone TIME_ZONE = Calendar.getInstance().getTimeZone();
+    private static final ZoneId TIME_ZONE = ZoneId.systemDefault();
 
     /**
      * Returns a new Date object that represents a date/time combination from the named
@@ -473,17 +477,18 @@ public class DicomUtils {
         } else if (null == time) {
             return date;
         } else {
-            if (TIME_ZONE.inDaylightTime(date)) {
-                Calendar localTime = Calendar.getInstance(TIME_ZONE);
-                localTime.setTime(date);
+            final ZonedDateTime zonedDate = date.toInstant().atZone(TIME_ZONE);
+            final ZonedDateTime zonedTime = time.toInstant().atZone(ZoneId.systemDefault());
 
-                Calendar fixTime = Calendar.getInstance();
-                fixTime.setTime(time);
-                localTime.set(Calendar.HOUR_OF_DAY, fixTime.get(Calendar.HOUR_OF_DAY));
-                localTime.set(Calendar.MINUTE, fixTime.get(Calendar.MINUTE));
-                return new Date(localTime.getTimeInMillis());
+            if (TIME_ZONE.getRules().isDaylightSavings(date.toInstant())) {
+                LocalDateTime localTime = LocalDateTime.of(
+                        zonedDate.toLocalDate(),
+                        zonedTime.toLocalTime()
+                );
+                return Date.from(localTime.atZone(TIME_ZONE).toInstant());
             } else {
-                return new Date(date.getTime() + time.getTime() + TIME_ZONE.getOffset(date.getTime()));
+                long offset = TIME_ZONE.getRules().getOffset(date.toInstant()).getTotalSeconds() * 1000L;
+                return new Date(date.getTime() + time.getTime() + offset);
             }
         }
     }

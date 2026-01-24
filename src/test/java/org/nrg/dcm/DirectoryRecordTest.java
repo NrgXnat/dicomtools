@@ -11,9 +11,9 @@ package org.nrg.dcm;
 import org.dcm4che3.data.Tag;
 import org.junit.Test;
 
-import java.text.SimpleDateFormat;
-import java.util.Calendar;
-import java.util.Date;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -24,8 +24,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class DirectoryRecordTest {
-  private final static SimpleDateFormat dicomDateFormat = new SimpleDateFormat("yyyyMMdd");
-  private final static SimpleDateFormat dicomTimeFormat = new SimpleDateFormat("HHmmss.SSS");
+  private final static DateTimeFormatter dicomDateFormat = DateTimeFormatter.ofPattern("yyyyMMdd")
+          .withZone(ZoneId.systemDefault());
+  private final static DateTimeFormatter dicomTimeFormat = DateTimeFormatter.ofPattern("HHmmss.SSS")
+          .withZone(ZoneId.systemDefault());
 
   @Test
   public final void testDirectoryRecordType() {
@@ -134,7 +136,7 @@ public class DirectoryRecordTest {
 
     for (int studyi = 0; studyi < studyIDs.length; studyi++) {
       final String studyID = studyIDs[studyi];
-      final Date studyDate = Calendar.getInstance().getTime();
+      final Instant studyDate = Instant.now();
       final Map<Integer,String> studyValues = new HashMap<Integer,String>();
       studyValues.put(Tag.StudyDate, dicomDateFormat.format(studyDate));
       studyValues.put(Tag.StudyTime, dicomTimeFormat.format(studyDate));

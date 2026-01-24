@@ -27,7 +27,9 @@ import org.nrg.dicomtools.exceptions.AttributeVRMismatchException;
 import java.io.File;
 import java.io.IOException;
 import java.net.URI;
-import java.util.Calendar;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Date;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -181,26 +183,28 @@ public class DicomUtilsTest extends TestFiles {
      */
     @Test
     public void testGetDateTime() {
-        final Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.MILLISECOND, 0);
-
         final DicomObjectI o = DicomObjectFactory.newInstance();
 
         o.putString(Tag.StudyDate, VR.DA, "20110121");
-        calendar.set(2011, Calendar.JANUARY, 21, 0, 0, 0);
-        assertEquals(calendar.getTime(), DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
+        Date expected1 = Date.from(LocalDateTime.of(2011, 1, 21, 0, 0, 0)
+                .atZone(ZoneId.systemDefault()).toInstant());
+        assertEquals(expected1, DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
 
         o.putString(Tag.StudyTime, VR.TM, "151415");
-        calendar.set(2011, Calendar.JANUARY, 21, 15, 14, 15);
-        assertEquals(calendar.getTime(), DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
+        Date expected2 = Date.from(LocalDateTime.of(2011, 1, 21, 15, 14, 15)
+                .atZone(ZoneId.systemDefault()).toInstant());
+        assertEquals(expected2, DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
 
-        calendar.set(Calendar.MILLISECOND, 927);
         o.putString(Tag.StudyTime, VR.TM, "151415.927");
-        assertEquals(calendar.getTime(), DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
+        Date expected3 = Date.from(LocalDateTime.of(2011, 1, 21, 15, 14, 15, 927_000_000)
+                .atZone(ZoneId.systemDefault()).toInstant());
+        assertEquals(expected3, DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
 
         o.delete(Tag.StudyDate);
-        calendar.set(1970, Calendar.JANUARY, 1);
-        assertEquals(calendar.getTime(), DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
+        // When date is null, returns time value (which is 1970-01-01 15:14:15.927 from DICOM TM parsing)
+        Date expected4 = Date.from(LocalDateTime.of(1970, 1, 1, 15, 14, 15, 927_000_000)
+                .atZone(ZoneId.systemDefault()).toInstant());
+        assertEquals(expected4, DicomUtils.getDateTime(o, Tag.StudyDate, Tag.StudyTime));
     }
 
     @Test
