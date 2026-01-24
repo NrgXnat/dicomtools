@@ -25,7 +25,6 @@ import java.util.SortedSet;
 /**
  * Manages reading DICOM files and retrieving attribute values.
  *
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class DataSetAttrs implements Iterable<DicomAttributeIndex> {
     private static final Comparator<DicomAttributeIndex> comparator = new DicomAttributeIndex.Comparator();

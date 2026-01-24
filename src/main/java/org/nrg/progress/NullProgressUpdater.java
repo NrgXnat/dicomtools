@@ -11,7 +11,6 @@ package org.nrg.progress;
 
 /**
  * ProgressUpdater wrapper for a null ProgressMonitorI.
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public final class NullProgressUpdater implements ProgressUpdater {

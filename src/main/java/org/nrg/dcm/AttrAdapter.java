@@ -29,7 +29,6 @@ import java.util.stream.Stream;
  * For a given FileSet, generates external attributes from the corresponding
  * DICOM fields.
  *
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class AttrAdapter extends AbstractAttrAdapter<DicomAttributeIndex, String> {
     private static final Map<DicomAttributeIndex, String> EMPTY_CONTEXT = Collections.emptyMap();

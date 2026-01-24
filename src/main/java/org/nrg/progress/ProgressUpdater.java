@@ -13,7 +13,6 @@ import java.io.Closeable;
 
 /**
  * Wrapper around ProgressMonitorI objects providing some additional abstraction.
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public interface ProgressUpdater extends Closeable {

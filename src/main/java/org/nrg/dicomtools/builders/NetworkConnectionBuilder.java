@@ -12,7 +12,6 @@ package org.nrg.dicomtools.builders;
 import org.dcm4che3.net.Connection;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public final class NetworkConnectionBuilder {

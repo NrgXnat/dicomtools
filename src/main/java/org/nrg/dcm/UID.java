@@ -18,7 +18,6 @@ import java.util.regex.Pattern;
  * See DICOM standard, PS 3.5 Section 9
  * (also PS 3.5 Annex C for examples)
  *
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class UID implements Serializable, Comparable<UID> {
     private static final long serialVersionUID = 1L;

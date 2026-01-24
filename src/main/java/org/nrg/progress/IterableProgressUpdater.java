@@ -14,7 +14,6 @@ package org.nrg.progress;
  * ProgressUpdater wrapper for a ProgressMonitorI that monitors an action
  * on an Iterable, where we don't know the size and thus can't reasonably
  * determine a maximum progress value.
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class IterableProgressUpdater implements ProgressUpdater {

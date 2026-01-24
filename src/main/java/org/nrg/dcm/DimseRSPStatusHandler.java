@@ -14,7 +14,6 @@ import org.dcm4che3.net.DimseRSPHandler;
 import org.nrg.dicom.mizer.objects.DicomObjectI;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public abstract class DimseRSPStatusHandler extends DimseRSPHandler {

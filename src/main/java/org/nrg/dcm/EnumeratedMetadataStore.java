@@ -73,7 +73,6 @@ import static org.nrg.dcm.NamedAttributes.StudyInstanceUID;
 import static org.nrg.dcm.NamedAttributes.TransferSyntaxUID;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class EnumeratedMetadataStore implements DicomMetadataStore, Closeable {
     private static final int COLUMN_SIZE = 1024;
@@ -82,7 +81,6 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
     /**
      * A hook into adding a DICOM file addition to the database.
      *
-     * @author aditya
      */
     private class FileOp {
         final Function<Attributes, Attributes> dicomOp;

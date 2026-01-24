@@ -10,7 +10,6 @@
 package org.nrg.dcm;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class DicomServiceException extends Exception {

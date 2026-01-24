@@ -14,7 +14,6 @@ import org.dcm4che3.net.Connection;
 import org.dcm4che3.net.TransferCapability;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public final class NetworkApplicationEntityBuilder {

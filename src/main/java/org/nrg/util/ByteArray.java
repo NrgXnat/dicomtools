@@ -15,7 +15,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public final class ByteArray {

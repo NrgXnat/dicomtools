@@ -22,7 +22,6 @@ import java.io.File;
 import java.io.IOException;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public class DicomDirTest extends TestFiles {
     @Before

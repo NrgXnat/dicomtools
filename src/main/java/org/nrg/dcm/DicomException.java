@@ -9,7 +9,6 @@
 package org.nrg.dcm;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class DicomException extends Exception {
   private static final long serialVersionUID = 1L;

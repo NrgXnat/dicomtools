@@ -21,7 +21,6 @@ import java.util.NoSuchElementException;
 
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class DicomFileObjectIterator implements Iterator<Map.Entry<File, DicomObjectI>> {

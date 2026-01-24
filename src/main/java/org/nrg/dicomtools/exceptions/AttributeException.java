@@ -9,7 +9,6 @@
 package org.nrg.dicomtools.exceptions;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class AttributeException extends Exception {
     public AttributeException(final String s) {

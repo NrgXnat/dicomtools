@@ -19,7 +19,6 @@ import java.net.URL;
 import static org.junit.Assert.assertNotNull;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class TestFiles {
     protected final File _sampleDicomFile;

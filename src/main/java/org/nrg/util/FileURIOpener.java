@@ -22,7 +22,6 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Opens URIs that are local file references.
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class FileURIOpener implements Opener<URI> {

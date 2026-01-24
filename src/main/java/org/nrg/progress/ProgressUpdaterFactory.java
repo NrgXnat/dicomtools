@@ -13,7 +13,6 @@ import java.util.Collection;
 
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public final class ProgressUpdaterFactory {

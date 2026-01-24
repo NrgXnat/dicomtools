@@ -15,7 +15,6 @@ import java.util.Collection;
 /**
  * Wrapper for a ProgressMonitorI object monitoring an action on a Collection,
  * where the (initial) maximum size is simply the size of the collection.
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class CollectionProgressMonitor extends IterableProgressUpdater implements ProgressUpdater {

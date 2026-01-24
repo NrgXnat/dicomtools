@@ -18,7 +18,6 @@ import org.junit.Test;
 import org.nrg.progress.PrintStreamProgressMonitor;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  *
  */
 public class PrintStreamProgressMonitorTest {

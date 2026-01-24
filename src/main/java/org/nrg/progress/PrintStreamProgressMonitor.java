@@ -11,7 +11,6 @@ package org.nrg.progress;
 import java.io.PrintStream;
 
 /**
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public final class PrintStreamProgressMonitor implements ProgressMonitorI {
     private final PrintStream out;

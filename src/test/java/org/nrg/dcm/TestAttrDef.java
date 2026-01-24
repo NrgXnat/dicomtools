@@ -31,7 +31,6 @@ import org.nrg.attr.TextWithAttrsAttrDef;
  *      equal to the value of a single DICOM attribute
  * AttributesOnly defines an element that has only attributes (no text),
  *      each equal to the value of a single DICOM attribute
- * @author Kevin A. Archie &lt;karchie@wustl.edu&gt;
  */
 public abstract class TestAttrDef implements ExtAttrDef<DicomAttributeIndex> {
     public abstract static class Abstract<A> extends AbstractExtAttrDef<DicomAttributeIndex,String,A> {
