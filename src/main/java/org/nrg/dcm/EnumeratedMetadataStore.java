@@ -142,12 +142,11 @@ public final class EnumeratedMetadataStore implements DicomMetadataStore, Closea
                 try (final InputStream in = uriOpener.open(resource)) {
                     final Attributes o = this.dicomOp.apply(DicomUtils.read(in));
                     add(resource, o, addCols);
-                } catch (RuntimeException e) {  // FIXME: this is dodgy
-                    final Throwable cause = e.getCause();
-                    if (null != cause && cause instanceof SQLException exception) {
-                        throw exception;
-                    } else {
-                        throw new IOException(e);
+                } catch (RuntimeException e) {
+                    switch (e.getCause()) {
+                        case SQLException exception: throw exception;
+                        case IOException exception: throw exception;
+                        default: throw new IOException(e);
                     }
                 }
             }
