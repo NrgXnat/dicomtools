@@ -26,6 +26,15 @@ import org.springframework.transaction.annotation.Transactional;
 import java.io.IOException;
 import java.util.LinkedHashMap;
 
+/**
+ * Service for managing DICOM series import filters.
+ * <p>
+ * This service provides methods to retrieve, build, and persist series import filters
+ * used to determine which DICOM series should be imported based on modality, series
+ * description, or other criteria. Filters can be configured at the site level or
+ * per-project level.
+ * </p>
+ */
 @Service
 public class DicomFilterService {
     public static final String SERIES_IMPORT_TOOL = "seriesImportFilter";

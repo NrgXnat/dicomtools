@@ -11,6 +11,15 @@ import java.io.IOException;
 import java.util.Iterator;
 import java.util.List;
 
+/**
+ * Reader for DICOMDIR files providing navigation through directory record structures.
+ * <p>
+ * This class reads a DICOMDIR file and provides methods to navigate through the hierarchical
+ * directory record structure (patient, study, series, image records). It supports finding
+ * root records, navigating to sibling and child records, and extracting record attributes
+ * such as record type and referenced file IDs.
+ * </p>
+ */
 public class DicomDirReader implements Closeable {
     private final Attributes dicomdir;
     private final List<Attributes> rootRecords;
